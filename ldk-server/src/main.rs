@@ -157,6 +157,8 @@ fn main() {
 	ldk_node_config.network = config_file.network;
 	ldk_node_config.forwarded_payment_tracking_mode = config_file.forwarded_payment_tracking_mode;
 	ldk_node_config.hrn_config = config_file.hrn_config;
+	ldk_node_config.lsps2_max_total_lsp_fee_limit_msat =
+		config_file.lsps2_max_total_lsp_fee_limit_msat;
 	ldk_node_config.anchor_channels_config.enable_zero_fee_commitments =
 		config_file.enable_zero_fee_commitments;
 	ldk_node_config.anchor_channels_config.per_channel_reserve_sats =
@@ -609,6 +611,13 @@ fn main() {
 								&event_sender,
 							);
 						},
+						Event::PaymentReceiveFailed { payment_hash, reason } => {
+							info!("PAYMENT_RECEIVE_FAILED: {payment_hash} reason {reason:?}");
+
+							if let Err(e) = event_node.event_handled() {
+								error!("Failed to mark event as handled: {e}");
+							}
+						},
 						Event::PaymentForwarded {
 							prev_htlcs,
 							next_htlcs,
@@ -695,11 +704,14 @@ fn main() {
 							channel_id,
 							user_channel_id,
 							counterparty_node_id,
+							reason,
+							parameters,
 						} => {
 							info!(
-								"SPLICE_NEGOTIATION_FAILED: {} from counterparty {}",
-								channel_id, counterparty_node_id
+								"SPLICE_NEGOTIATION_FAILED: {} from counterparty {}, reason {:?}",
+								channel_id, counterparty_node_id, reason
 							);
+							debug!("SPLICE_NEGOTIATION_FAILED parameters for {channel_id}: {parameters:?}");
 
 							send_channel_state_event(
 								event_envelope::Event::SpliceNegotiationFailed(

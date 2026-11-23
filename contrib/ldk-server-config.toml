@@ -91,6 +91,13 @@ server_url = "ssl://electrum.blockstream.info:50002"  # Electrum endpoint
 [esplora]
 server_url = "https://mempool.space/api"      # Esplora endpoint
 
+# LSPS2 client fee limit
+[liquidity]
+# Maximum total fee in millisatoshis any LSPS2 LSP may charge to open a JIT channel. A fee
+# above the payment amount is never accepted. If unset, a variable-amount invoice is held to the
+# proportional fee negotiated when it was created.
+#lsps2_max_total_lsp_fee_limit_msat = 1000000
+
 # LSPS Client Support
 # Repeat this section to register several LSPs. Supported protocols are discovered per
 # LSP via bLIP-50 / LSPS0 on startup. Only LSPS2 is supported at present.

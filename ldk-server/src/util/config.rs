@@ -67,6 +67,7 @@ pub struct Config {
 	pub chain_source: ChainSource,
 	pub rgs_server_url: Option<String>,
 	pub lsps_client_config: Option<Vec<LSPSClientConfig>>,
+	pub lsps2_max_total_lsp_fee_limit_msat: Option<u64>,
 	#[cfg_attr(not(feature = "experimental-lsps2-support"), allow(dead_code))]
 	pub lsps2_service_config: Option<LSPS2ServiceConfig>,
 	pub log_level: LevelFilter,
@@ -654,6 +655,9 @@ impl ConfigBuilder {
 			})
 			.transpose()?;
 
+		let lsps2_max_total_lsp_fee_limit_msat =
+			self.lsps.as_ref().and_then(|liquidity| liquidity.lsps2_max_total_lsp_fee_limit_msat);
+
 		#[cfg(feature = "experimental-lsps2-support")]
 		let lsps2_service_config = {
 			let liquidity = self.lsps.ok_or_else(|| io::Error::new(
@@ -744,6 +748,7 @@ impl ConfigBuilder {
 			chain_source,
 			rgs_server_url: self.rgs_server_url,
 			lsps_client_config,
+			lsps2_max_total_lsp_fee_limit_msat,
 			lsps2_service_config,
 			log_level,
 			log_file_path: self.log_file_path,
@@ -1080,6 +1085,7 @@ fn build_probing_config(config: Option<ProbingTomlConfig>) -> io::Result<Option<
 #[derive(Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 struct LiquidityConfig {
+	lsps2_max_total_lsp_fee_limit_msat: Option<u64>,
 	lsps_client: Option<Vec<LSPSClientTomlConfig>>,
 	lsps2_service: Option<LSPS2ServiceTomlConfig>,
 }
@@ -1573,6 +1579,9 @@ mod tests {
 				rpc_user = "bitcoind-testuser"
 				rpc_password = "bitcoind-testpassword"
 
+				[liquidity]
+				lsps2_max_total_lsp_fee_limit_msat = 2000000
+
 				[[liquidity.lsps_client]]
 				node_pubkey = "0217890e3aad8d35bc054f43acc00084b25229ecff0ab68debd82883ad65ee8266"
 				address = "127.0.0.1:39735"
@@ -1762,6 +1771,7 @@ mod tests {
 				token: Some("lsps2-token".to_string()),
 				trust_peer_0conf: true,
 			}]),
+			lsps2_max_total_lsp_fee_limit_msat: Some(2000000),
 			lsps2_service_config: Some(LSPS2ServiceConfig {
 				require_token: None,
 				advertise_service: false,
@@ -1807,6 +1817,10 @@ mod tests {
 		assert_eq!(config.chain_source, expected.chain_source);
 		assert_eq!(config.rgs_server_url, expected.rgs_server_url);
 		assert_eq!(config.lsps_client_config, expected.lsps_client_config);
+		assert_eq!(
+			config.lsps2_max_total_lsp_fee_limit_msat,
+			expected.lsps2_max_total_lsp_fee_limit_msat
+		);
 		#[cfg(feature = "experimental-lsps2-support")]
 		assert_eq!(config.lsps2_service_config.is_some(), expected.lsps2_service_config.is_some());
 		assert_eq!(config.log_level, expected.log_level);
@@ -2760,6 +2774,7 @@ mod tests {
 			},
 			rgs_server_url: None,
 			lsps_client_config: None,
+			lsps2_max_total_lsp_fee_limit_msat: None,
 			lsps2_service_config: None,
 			log_level: LevelFilter::Info,
 			log_file_path: Some("/tmp_cli/ldk-server.log".to_string()),
@@ -2887,6 +2902,7 @@ mod tests {
 				token: Some("lsps2-token".to_string()),
 				trust_peer_0conf: true,
 			}]),
+			lsps2_max_total_lsp_fee_limit_msat: Some(2000000),
 			lsps2_service_config: Some(LSPS2ServiceConfig {
 				require_token: None,
 				advertise_service: false,
@@ -2931,6 +2947,10 @@ mod tests {
 		assert_eq!(config.chain_source, expected.chain_source);
 		assert_eq!(config.rgs_server_url, expected.rgs_server_url);
 		assert_eq!(config.lsps_client_config, expected.lsps_client_config);
+		assert_eq!(
+			config.lsps2_max_total_lsp_fee_limit_msat,
+			expected.lsps2_max_total_lsp_fee_limit_msat
+		);
 		#[cfg(feature = "experimental-lsps2-support")]
 		assert_eq!(config.lsps2_service_config.is_some(), expected.lsps2_service_config.is_some());
 		assert_eq!(config.pathfinding_scores_source_url, expected.pathfinding_scores_source_url);

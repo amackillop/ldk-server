@@ -370,6 +370,15 @@ pub struct Bolt12Offer {
 	/// The quantity of an item requested in the offer.
 	#[prost(uint64, optional, tag = "6")]
 	pub quantity: ::core::option::Option<u64>,
+	/// The value, in thousands of a satoshi, that was deducted from this payment as an extra
+	/// fee taken by our channel counterparty.
+	///
+	/// Will only ever be `Some` for inbound payments received via an [bLIP-52 / LSPS 2]
+	/// just-in-time channel, and only after the payment is observed; `None` otherwise.
+	///
+	/// [bLIP-52 / LSPS 2]: <https://github.com/lightning/blips/blob/master/blip-0052.md>
+	#[prost(uint64, optional, tag = "7")]
+	pub counterparty_skimmed_fee_msat: ::core::option::Option<u64>,
 }
 /// Represents a BOLT 12 ‘refund’ payment, i.e., a payment for a Refund.
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]

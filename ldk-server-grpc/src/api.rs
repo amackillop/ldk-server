@@ -289,11 +289,8 @@ pub struct Bolt11ClaimForIdRequest {
 	/// The hex-encoded 32-byte payment ID from `PaymentClaimable`.
 	#[prost(string, tag = "1")]
 	pub payment_id: ::prost::alloc::string::String,
-	/// The claimable amount in millisatoshis from the PaymentClaimable event.
-	/// LDK Node rejects a value below its stored payment amount, less any skimmed fee.
-	/// A larger value passes this check. This is not an exact amount check or a request
-	/// to claim that many millisatoshis. Validate the event's amount before claiming.
-	/// If not provided, skips this amount check.
+	/// Ignored. LDK Node claims the payment reported by the `PaymentClaimable` event, so validate
+	/// that event's `claimable_amount_msat` before claiming.
 	#[prost(uint64, optional, tag = "2")]
 	pub claimable_amount_msat: ::core::option::Option<u64>,
 	/// The hex-encoded 32-byte payment preimage.
@@ -346,7 +343,9 @@ pub struct Bolt11ReceiveViaJitChannelRequest {
 	/// Invoice expiry time in seconds.
 	#[prost(uint32, tag = "3")]
 	pub expiry_secs: u32,
-	/// Optional upper bound for the total fee an LSP may deduct when opening the JIT channel.
+	/// No longer supported: a request that sets it is refused. The total fee an LSP may deduct
+	/// when opening the JIT channel is limited by `liquidity.lsps2_max_total_lsp_fee_limit_msat`
+	/// in the server config, and never exceeds `amount_msat`.
 	#[prost(uint64, optional, tag = "4")]
 	pub max_total_lsp_fee_limit_msat: ::core::option::Option<u64>,
 }
@@ -377,8 +376,10 @@ pub struct Bolt11ReceiveVariableAmountViaJitChannelRequest {
 	/// Invoice expiry time in seconds.
 	#[prost(uint32, tag = "2")]
 	pub expiry_secs: u32,
-	/// Optional upper bound for the proportional fee, in parts-per-million millisatoshis, that an
-	/// LSP may deduct when opening the JIT channel.
+	/// No longer supported: a request that sets it is refused. The fee an LSP may deduct is
+	/// limited by `liquidity.lsps2_max_total_lsp_fee_limit_msat` in the server config, checked
+	/// against the LSP's minimum fee when the invoice is created and against the fee when the
+	/// payment arrives. If that is unset, the proportional fee negotiated with the LSP applies.
 	#[prost(uint64, optional, tag = "3")]
 	pub max_proportional_lsp_fee_limit_ppm_msat: ::core::option::Option<u64>,
 }
@@ -415,7 +416,9 @@ pub struct Bolt11ReceiveViaJitChannelForHashRequest {
 	/// Invoice expiry time in seconds.
 	#[prost(uint32, tag = "3")]
 	pub expiry_secs: u32,
-	/// Optional upper bound for the total fee an LSP may deduct when opening the JIT channel.
+	/// No longer supported: a request that sets it is refused. The total fee an LSP may deduct
+	/// when opening the JIT channel is limited by `liquidity.lsps2_max_total_lsp_fee_limit_msat`
+	/// in the server config, and never exceeds `amount_msat`.
 	#[prost(uint64, optional, tag = "4")]
 	pub max_total_lsp_fee_limit_msat: ::core::option::Option<u64>,
 	/// The hex-encoded 32-byte payment hash to use for the invoice.
@@ -453,8 +456,10 @@ pub struct Bolt11ReceiveVariableAmountViaJitChannelForHashRequest {
 	/// Invoice expiry time in seconds.
 	#[prost(uint32, tag = "2")]
 	pub expiry_secs: u32,
-	/// Optional upper bound for the proportional fee, in parts-per-million millisatoshis, that an
-	/// LSP may deduct when opening the JIT channel.
+	/// No longer supported: a request that sets it is refused. The fee an LSP may deduct is
+	/// limited by `liquidity.lsps2_max_total_lsp_fee_limit_msat` in the server config, checked
+	/// against the LSP's minimum fee when the invoice is created and against the fee when the
+	/// payment arrives. If that is unset, the proportional fee negotiated with the LSP applies.
 	#[prost(uint64, optional, tag = "3")]
 	pub max_proportional_lsp_fee_limit_ppm_msat: ::core::option::Option<u64>,
 	/// The hex-encoded 32-byte payment hash to use for the invoice.

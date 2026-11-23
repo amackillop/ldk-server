@@ -227,12 +227,23 @@ currently supports LSPS2 only, so an LSP that does not advertise it is registere
 When at least one LSPS2-capable LSP is configured, the `Bolt11ReceiveViaJitChannel`, 
 `Bolt11ReceiveVariableAmountViaJitChannel`, `Bolt11ReceiveViaJitChannelForHash` and `Bolt11ReceiveVariableAmountViaJitChannelForHash` RPCs become available, and the cheapest fee offer
 across all LSPS2-capable LSPs is selected per invoice.
+A `Bolt12Receive` offer is also paid through a JIT channel when inbound liquidity is short, with the
+LSP's opening fee deducted from the amount received.
 
 Requires each LSP's public key and address. Some LSPs also require an authentication token.
 `trust_peer_0conf` is required and controls whether 0-confirmation channels from that LSP are
 accepted. Setting it to `true` is generally necessary for JIT channels to be usable before
 the funding transaction confirms. Each entry must name a distinct `node_pubkey` as duplicates
 are rejected at startup.
+
+### `[liquidity]`
+
+`lsps2_max_total_lsp_fee_limit_msat` caps the total fee, in millisatoshis, that any LSPS2 LSP may
+charge to open a JIT channel. Creating a fixed-amount invoice refuses a quote above it. Creating a
+variable-amount invoice refuses an LSP whose minimum fee is above it, and the fee is checked again
+when the payment arrives. A fee above the payment amount is never accepted. If unset, a
+variable-amount payment is held to the proportional fee negotiated when its invoice was created.
+The JIT receive RPCs take no per-request limit.
 
 ### `[liquidity.lsps2_service]`
 
