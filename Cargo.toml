@@ -10,3 +10,10 @@ lto = true
 
 [profile.dev]
 panic = "abort"
+
+# bitcoin-payment-instructions, which LDK Node builds with unified-payments, depends on upstream
+# rust-lightning: point it at the rust-lightning fork LDK Node pins, at the same rev as LDK Node's
+# lightning dependencies.
+[patch."https://github.com/lightningdevkit/rust-lightning"]
+lightning = { git = "https://github.com/amackillop/rust-lightning", rev = "9080ec8ed194b0f99412b64affb9b96016489b96" }
+lightning-invoice = { git = "https://github.com/amackillop/rust-lightning", rev = "9080ec8ed194b0f99412b64affb9b96016489b96" }

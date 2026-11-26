@@ -258,6 +258,13 @@ The `client_trusts_lsp` flag controls when the funding transaction is broadcast:
 the LSP delays broadcasting until the client has claimed enough HTLC parts to cover the
 channel opening cost.
 
+A buy from a client that already has a channel with the LSP is spliced into that channel instead
+of opening another, if the client supports splicing, `client_trusts_lsp` is off, and the channel
+can carry the payment: the most a channel carries in flight is fixed when it opens, and a splice
+does not raise it. A buy waits for the channel while it is not yet usable, is being spliced for
+another buy, or has HTLCs in flight that leave no room for the payment. Otherwise the LSP opens a
+new channel.
+
 ### `[metrics]`
 
 Enables a [Prometheus](https://prometheus.io/) metrics endpoint at `GET /metrics` on the gRPC port, with optional
