@@ -15,5 +15,5 @@ panic = "abort"
 # rust-lightning: point it at the rust-lightning fork LDK Node pins, at the same rev as LDK Node's
 # lightning dependencies.
 [patch."https://github.com/lightningdevkit/rust-lightning"]
-lightning = { git = "https://github.com/amackillop/rust-lightning", rev = "9080ec8ed194b0f99412b64affb9b96016489b96" }
-lightning-invoice = { git = "https://github.com/amackillop/rust-lightning", rev = "9080ec8ed194b0f99412b64affb9b96016489b96" }
+lightning = { git = "https://github.com/amackillop/rust-lightning", rev = "63710873e9512b72ba2686acc49a7af18f99ee3a" }
+lightning-invoice = { git = "https://github.com/amackillop/rust-lightning", rev = "63710873e9512b72ba2686acc49a7af18f99ee3a" }
