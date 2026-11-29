@@ -1113,6 +1113,25 @@ struct LSPS2ServiceTomlConfig {
 	client_trusts_lsp: bool,
 	disable_client_reserve: bool,
 	require_token: Option<String>,
+	#[serde(default)]
+	splice_fallback: SpliceFallbackToml,
+}
+
+#[derive(Clone, Copy, Debug, Default, Deserialize, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "snake_case")]
+enum SpliceFallbackToml {
+	FailPayment,
+	#[default]
+	OpenChannel,
+}
+
+impl From<SpliceFallbackToml> for LSPS2SpliceFallback {
+	fn from(val: SpliceFallbackToml) -> Self {
+		match val {
+			SpliceFallbackToml::FailPayment => Self::FailPayment,
+			SpliceFallbackToml::OpenChannel => Self::OpenChannel,
+		}
+	}
 }
 
 impl From<LSPS2ServiceTomlConfig> for LSPS2ServiceConfig {
@@ -1129,6 +1148,7 @@ impl From<LSPS2ServiceTomlConfig> for LSPS2ServiceConfig {
 			client_trusts_lsp,
 			disable_client_reserve,
 			require_token,
+			splice_fallback,
 		} = val;
 
 		Self {
@@ -1143,7 +1163,7 @@ impl From<LSPS2ServiceTomlConfig> for LSPS2ServiceConfig {
 			client_trusts_lsp,
 			disable_client_reserve,
 			require_token,
-			splice_fallback: LSPS2SpliceFallback::OpenChannel,
+			splice_fallback: splice_fallback.into(),
 		}
 	}
 }
@@ -1600,6 +1620,7 @@ mod tests {
 				max_payment_size_msat = 25000000000       # 0.25 BTC
 				client_trusts_lsp = true
 				disable_client_reserve = false
+				splice_fallback = "fail_payment"
 
 				[tor]
 				proxy_address = "127.0.0.1:9050"
@@ -1785,7 +1806,7 @@ mod tests {
 				max_payment_size_msat: 25000000000,
 				client_trusts_lsp: true,
 				disable_client_reserve: false,
-				splice_fallback: LSPS2SpliceFallback::OpenChannel,
+				splice_fallback: LSPS2SpliceFallback::FailPayment,
 			}),
 			log_level: LevelFilter::Trace,
 			log_file_path: Some("/var/log/ldk-server.log".to_string()),
@@ -1824,7 +1845,10 @@ mod tests {
 			expected.lsps2_max_total_lsp_fee_limit_msat
 		);
 		#[cfg(feature = "experimental-lsps2-support")]
-		assert_eq!(config.lsps2_service_config.is_some(), expected.lsps2_service_config.is_some());
+		assert_eq!(
+			config.lsps2_service_config.map(|c| c.splice_fallback),
+			expected.lsps2_service_config.map(|c| c.splice_fallback)
+		);
 		assert_eq!(config.log_level, expected.log_level);
 		assert_eq!(config.log_file_path, expected.log_file_path);
 		assert_eq!(config.pathfinding_scores_source_url, expected.pathfinding_scores_source_url);
@@ -2017,6 +2041,39 @@ mod tests {
 		fs::write(storage_path.join(config_file_name), toml_config).unwrap();
 		let error = load_config(&args_config).unwrap_err();
 		assert_eq!(error.to_string(), "Must set a single chain source, multiple were configured");
+	}
+
+	#[test]
+	fn test_lsps2_service_splice_fallback() {
+		let parse = |line: &str| {
+			let toml = format!("{}{}", lsps2_service_toml(), line);
+			toml::from_str::<LSPS2ServiceTomlConfig>(&toml).map(LSPS2ServiceConfig::from)
+		};
+		assert_eq!(parse("").unwrap().splice_fallback, LSPS2SpliceFallback::OpenChannel);
+		assert_eq!(
+			parse("splice_fallback = \"open_channel\"").unwrap().splice_fallback,
+			LSPS2SpliceFallback::OpenChannel
+		);
+		assert_eq!(
+			parse("splice_fallback = \"fail_payment\"").unwrap().splice_fallback,
+			LSPS2SpliceFallback::FailPayment
+		);
+		assert!(parse("splice_fallback = \"FailPayment\"").is_err());
+	}
+
+	fn lsps2_service_toml() -> &'static str {
+		r#"
+		advertise_service = false
+		channel_opening_fee_ppm = 1000
+		channel_over_provisioning_ppm = 500000
+		min_channel_opening_fee_msat = 10000000
+		min_channel_lifetime = 4320
+		max_client_to_self_delay = 1440
+		min_payment_size_msat = 10000000
+		max_payment_size_msat = 25000000000
+		client_trusts_lsp = false
+		disable_client_reserve = false
+		"#
 	}
 
 	#[test]
@@ -2917,7 +2974,7 @@ mod tests {
 				max_payment_size_msat: 25000000000,
 				client_trusts_lsp: true,
 				disable_client_reserve: false,
-				splice_fallback: LSPS2SpliceFallback::OpenChannel,
+				splice_fallback: LSPS2SpliceFallback::FailPayment,
 			}),
 			log_level: LevelFilter::Info,
 			log_file_path: Some("/tmp_cli/ldk-server.log".to_string()),
@@ -2955,7 +3012,10 @@ mod tests {
 			expected.lsps2_max_total_lsp_fee_limit_msat
 		);
 		#[cfg(feature = "experimental-lsps2-support")]
-		assert_eq!(config.lsps2_service_config.is_some(), expected.lsps2_service_config.is_some());
+		assert_eq!(
+			config.lsps2_service_config.map(|c| c.splice_fallback),
+			expected.lsps2_service_config.map(|c| c.splice_fallback)
+		);
 		assert_eq!(config.pathfinding_scores_source_url, expected.pathfinding_scores_source_url);
 		assert!(matches!(config.async_payments_role, Some(AsyncPaymentsRole::Server)));
 		assert_eq!(config.enable_zero_fee_commitments, expected.enable_zero_fee_commitments);

@@ -151,6 +151,14 @@ client_trusts_lsp = false
 # See the `disable_counterparty_reserve` argument of `open_channel` to manually open these channels.
 disable_client_reserve = false
 
+# What to do with a buy that can't be spliced into the client's channel, because the client lacks
+# splicing, `client_trusts_lsp` is set, or the payment is above the channel's HTLC maximum:
+# "open_channel" (the default) opens a new channel beside it, "fail_payment" fails the payment back
+# and leaves the client one channel. With `client_trusts_lsp` set, "fail_payment" fails every buy
+# from a client that has a channel. A client with no channel, or only ones shutting down, always
+# gets one opened.
+# splice_fallback = "open_channel"
+
 # Optional token for clients (uncomment and set if required)
 ## A token we may require to be sent by the clients.
 ## If set, only requests matching this token will be accepted. (uncomment and set if required)

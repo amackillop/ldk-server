@@ -265,7 +265,15 @@ can carry the payment. The most a channel carries in flight is the smaller of th
 reserves, which only a splice raises. The LSP checks the payment against that limit as it stands
 before the splice, so a payment the splice would make room for is not spliced. A buy waits for the
 channel while it is not yet usable, is being spliced for another buy, or has HTLCs in flight or
-queued to the client that leave no room for the payment. Otherwise the LSP opens a new channel.
+queued to the client that leave no room for the payment.
+
+`splice_fallback` sets what happens to a buy that can't be spliced: the client lacks splicing,
+`client_trusts_lsp` is on, or no channel can carry the payment. `"open_channel"`, the default,
+opens a new channel beside the client's. `"fail_payment"` fails the payment back instead, so the
+client keeps one channel; with `client_trusts_lsp` on, that fails every buy from a client that
+already has a channel. A retry fails the same way unless the reason has changed, e.g., the client
+reconnected with splicing. A client with no channel, or only ones shutting down, always gets one
+opened.
 
 ### `[metrics]`
 
