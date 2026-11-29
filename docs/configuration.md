@@ -260,10 +260,12 @@ channel opening cost.
 
 A buy from a client that already has a channel with the LSP is spliced into that channel instead
 of opening another, if the client supports splicing, `client_trusts_lsp` is off, and the channel
-can carry the payment: the most a channel carries in flight is fixed when it opens, and a splice
-does not raise it. A buy waits for the channel while it is not yet usable, is being spliced for
-another buy, or has HTLCs in flight that leave no room for the payment. Otherwise the LSP opens a
-new channel.
+can carry the payment. The most a channel carries in flight is the smaller of the client's
+`max_htlc_value_in_flight_msat`, fixed when the channel opens, and the channel's value less both
+reserves, which only a splice raises. The LSP checks the payment against that limit as it stands
+before the splice, so a payment the splice would make room for is not spliced. A buy waits for the
+channel while it is not yet usable, is being spliced for another buy, or has HTLCs in flight or
+queued to the client that leave no room for the payment. Otherwise the LSP opens a new channel.
 
 ### `[metrics]`
 
