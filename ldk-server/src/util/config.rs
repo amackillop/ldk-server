@@ -22,7 +22,7 @@ use ldk_node::config::{
 };
 use ldk_node::lightning::ln::msgs::SocketAddress;
 use ldk_node::lightning::routing::gossip::NodeAlias;
-use ldk_node::liquidity::LSPS2ServiceConfig;
+use ldk_node::liquidity::{LSPS2ServiceConfig, LSPS2SpliceFallback};
 use ldk_node::probing::{ProbingConfig, ProbingConfigBuilder};
 use log::LevelFilter;
 use serde::{Deserialize, Serialize};
@@ -1143,6 +1143,7 @@ impl From<LSPS2ServiceTomlConfig> for LSPS2ServiceConfig {
 			client_trusts_lsp,
 			disable_client_reserve,
 			require_token,
+			splice_fallback: LSPS2SpliceFallback::OpenChannel,
 		}
 	}
 }
@@ -1784,6 +1785,7 @@ mod tests {
 				max_payment_size_msat: 25000000000,
 				client_trusts_lsp: true,
 				disable_client_reserve: false,
+				splice_fallback: LSPS2SpliceFallback::OpenChannel,
 			}),
 			log_level: LevelFilter::Trace,
 			log_file_path: Some("/var/log/ldk-server.log".to_string()),
@@ -2915,6 +2917,7 @@ mod tests {
 				max_payment_size_msat: 25000000000,
 				client_trusts_lsp: true,
 				disable_client_reserve: false,
+				splice_fallback: LSPS2SpliceFallback::OpenChannel,
 			}),
 			log_level: LevelFilter::Info,
 			log_file_path: Some("/tmp_cli/ldk-server.log".to_string()),
