@@ -259,21 +259,28 @@ the LSP delays broadcasting until the client has claimed enough HTLC parts to co
 channel opening cost.
 
 A buy from a client that already has a channel with the LSP is spliced into that channel instead
-of opening another, if the client supports splicing, `client_trusts_lsp` is off, and the channel
-can carry the payment. The most a channel carries in flight is the smaller of the client's
-`max_htlc_value_in_flight_msat`, fixed when the channel opens, and the channel's value less both
-reserves, which only a splice raises. The LSP checks the payment against that limit as it stands
-before the splice, so a payment the splice would make room for is not spliced. A buy waits for the
-channel while it is not yet usable, is being spliced for another buy, or has HTLCs in flight or
-queued to the client that leave no room for the payment.
+of opening another, if the client supports splicing, `client_trusts_lsp` is off,
+`outbound_splice_min_depth` is `0`, and the channel can carry the payment. The most a channel
+carries in flight is the smaller of the client's `max_htlc_value_in_flight_msat`, fixed when the
+channel opens, and the channel's value less both reserves, which only a splice raises. The LSP
+checks the payment against that limit as it stands before the splice, so a payment the splice
+would make room for is not spliced. A buy waits for the channel while it is not yet usable, is
+being spliced for another buy, or has HTLCs in flight or queued to the client that leave no room
+for the payment.
+
+`inbound_splice_min_depth` and `outbound_splice_min_depth` set the splice confirmation depths
+applied to LSPS2 client channels (both new and existing channels on startup), each defaulting to
+`6`. Non-client routing channels keep LDK's default confirmation depth. Set
+`outbound_splice_min_depth = 0` to enable zero-conf LSPS2 splice-ins while still requiring
+confirmations (`inbound_splice_min_depth`) when a client contributes inputs or outputs.
 
 `splice_fallback` sets what happens to a buy that can't be spliced: the client lacks splicing,
-`client_trusts_lsp` is on, or no channel can carry the payment. `"open_channel"`, the default,
-opens a new channel beside the client's. `"fail_payment"` fails the payment back instead, so the
-client keeps one channel; with `client_trusts_lsp` on, that fails every buy from a client that
-already has a channel. A retry fails the same way unless the reason has changed, e.g., the client
-reconnected with splicing. A client with no channel, or only ones shutting down, always gets one
-opened.
+`client_trusts_lsp` is on, no channel has `outbound_splice_min_depth = 0`, or no channel can
+carry the payment. `"open_channel"`, the default, opens a new channel beside the client's.
+`"fail_payment"` fails the payment back instead, so the client keeps one channel; with
+`client_trusts_lsp` on, that fails every buy from a client that already has a channel. A retry
+fails the same way unless the reason has changed, e.g., the client reconnected with splicing. A
+client with no channel, or only ones shutting down, always gets one opened.
 
 ### `[metrics]`
 

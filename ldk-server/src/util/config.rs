@@ -1112,6 +1112,8 @@ struct LSPS2ServiceTomlConfig {
 	max_payment_size_msat: u64,
 	client_trusts_lsp: bool,
 	disable_client_reserve: bool,
+	inbound_splice_min_depth: Option<u32>,
+	outbound_splice_min_depth: Option<u32>,
 	require_token: Option<String>,
 	#[serde(default)]
 	splice_fallback: SpliceFallbackToml,
@@ -1147,6 +1149,8 @@ impl From<LSPS2ServiceTomlConfig> for LSPS2ServiceConfig {
 			max_payment_size_msat,
 			client_trusts_lsp,
 			disable_client_reserve,
+			inbound_splice_min_depth,
+			outbound_splice_min_depth,
 			require_token,
 			splice_fallback,
 		} = val;
@@ -1164,8 +1168,10 @@ impl From<LSPS2ServiceTomlConfig> for LSPS2ServiceConfig {
 			max_payment_size_msat,
 			client_trusts_lsp,
 			disable_client_reserve,
-			inbound_splice_min_depth: default_channel.inbound_splice_min_depth,
-			outbound_splice_min_depth: default_channel.outbound_splice_min_depth,
+			inbound_splice_min_depth: inbound_splice_min_depth
+				.unwrap_or(default_channel.inbound_splice_min_depth),
+			outbound_splice_min_depth: outbound_splice_min_depth
+				.unwrap_or(default_channel.outbound_splice_min_depth),
 			require_token,
 			splice_fallback: splice_fallback.into(),
 		}
@@ -1624,6 +1630,8 @@ mod tests {
 				max_payment_size_msat = 25000000000       # 0.25 BTC
 				client_trusts_lsp = true
 				disable_client_reserve = false
+				inbound_splice_min_depth = 3
+				outbound_splice_min_depth = 0
 				splice_fallback = "fail_payment"
 
 				[tor]
@@ -1810,8 +1818,8 @@ mod tests {
 				max_payment_size_msat: 25000000000,
 				client_trusts_lsp: true,
 				disable_client_reserve: false,
-				inbound_splice_min_depth: ChannelConfig::default().inbound_splice_min_depth,
-				outbound_splice_min_depth: ChannelConfig::default().outbound_splice_min_depth,
+				inbound_splice_min_depth: 3,
+				outbound_splice_min_depth: 0,
 				splice_fallback: LSPS2SpliceFallback::FailPayment,
 			}),
 			log_level: LevelFilter::Trace,
@@ -1852,8 +1860,16 @@ mod tests {
 		);
 		#[cfg(feature = "experimental-lsps2-support")]
 		assert_eq!(
-			config.lsps2_service_config.map(|c| c.splice_fallback),
-			expected.lsps2_service_config.map(|c| c.splice_fallback)
+			config.lsps2_service_config.map(|c| (
+				c.splice_fallback,
+				c.inbound_splice_min_depth,
+				c.outbound_splice_min_depth,
+			)),
+			expected.lsps2_service_config.map(|c| (
+				c.splice_fallback,
+				c.inbound_splice_min_depth,
+				c.outbound_splice_min_depth,
+			))
 		);
 		assert_eq!(config.log_level, expected.log_level);
 		assert_eq!(config.log_file_path, expected.log_file_path);
@@ -2065,6 +2081,25 @@ mod tests {
 			LSPS2SpliceFallback::FailPayment
 		);
 		assert!(parse("splice_fallback = \"FailPayment\"").is_err());
+	}
+
+	#[test]
+	fn test_lsps2_service_splice_min_depths() {
+		let parse = |extra: &str| {
+			let toml = format!("{}{}", lsps2_service_toml(), extra);
+			toml::from_str::<LSPS2ServiceTomlConfig>(&toml).map(LSPS2ServiceConfig::from)
+		};
+		let defaults = ChannelConfig::default();
+		let omitted = parse("").unwrap();
+		assert_eq!(omitted.inbound_splice_min_depth, defaults.inbound_splice_min_depth);
+		assert_eq!(omitted.outbound_splice_min_depth, defaults.outbound_splice_min_depth);
+
+		let configured =
+			parse("inbound_splice_min_depth = 3\noutbound_splice_min_depth = 0\n").unwrap();
+		assert_eq!(configured.inbound_splice_min_depth, 3);
+		assert_eq!(configured.outbound_splice_min_depth, 0);
+
+		assert!(parse("outbound_splice_min_depth = -1\n").is_err());
 	}
 
 	fn lsps2_service_toml() -> &'static str {
@@ -2980,8 +3015,8 @@ mod tests {
 				max_payment_size_msat: 25000000000,
 				client_trusts_lsp: true,
 				disable_client_reserve: false,
-				inbound_splice_min_depth: ChannelConfig::default().inbound_splice_min_depth,
-				outbound_splice_min_depth: ChannelConfig::default().outbound_splice_min_depth,
+				inbound_splice_min_depth: 3,
+				outbound_splice_min_depth: 0,
 				splice_fallback: LSPS2SpliceFallback::FailPayment,
 			}),
 			log_level: LevelFilter::Info,
@@ -3021,8 +3056,16 @@ mod tests {
 		);
 		#[cfg(feature = "experimental-lsps2-support")]
 		assert_eq!(
-			config.lsps2_service_config.map(|c| c.splice_fallback),
-			expected.lsps2_service_config.map(|c| c.splice_fallback)
+			config.lsps2_service_config.map(|c| (
+				c.splice_fallback,
+				c.inbound_splice_min_depth,
+				c.outbound_splice_min_depth,
+			)),
+			expected.lsps2_service_config.map(|c| (
+				c.splice_fallback,
+				c.inbound_splice_min_depth,
+				c.outbound_splice_min_depth,
+			))
 		);
 		assert_eq!(config.pathfinding_scores_source_url, expected.pathfinding_scores_source_url);
 		assert!(matches!(config.async_payments_role, Some(AsyncPaymentsRole::Server)));

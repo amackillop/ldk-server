@@ -151,8 +151,18 @@ client_trusts_lsp = false
 # See the `disable_counterparty_reserve` argument of `open_channel` to manually open these channels.
 disable_client_reserve = false
 
+# Minimum confirmations required before sending `splice_locked` for a splice the client
+# contributes to on an LSPS2 client channel (defaults to 6).
+# inbound_splice_min_depth = 6
+
+# Minimum confirmations required before sending `splice_locked` for a splice the LSP contributes
+# to on an LSPS2 client channel (defaults to 6). Set to 0 for zero-conf LSPS2 splice-ins while
+# keeping non-client routing channels at their default confirmation depth.
+# outbound_splice_min_depth = 6
+
 # What to do with a buy that can't be spliced into the client's channel, because the client lacks
-# splicing, `client_trusts_lsp` is set, or the payment is above the channel's HTLC maximum:
+# splicing, `client_trusts_lsp` is set, `outbound_splice_min_depth` is non-zero, or the payment
+# is above the channel's HTLC maximum:
 # "open_channel" (the default) opens a new channel beside it, "fail_payment" fails the payment back
 # and leaves the client one channel. With `client_trusts_lsp` set, "fail_payment" fails every buy
 # from a client that has a channel. A client with no channel, or only ones shutting down, always
