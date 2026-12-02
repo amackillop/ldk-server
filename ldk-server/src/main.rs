@@ -24,7 +24,9 @@ use hex::DisplayHex;
 use hyper::server::conn::http2;
 use hyper_util::rt::{TokioExecutor, TokioIo};
 use ldk_node::bitcoin::Network;
-use ldk_node::config::{Config, ElectrumSyncConfig, EsploraSyncConfig};
+#[cfg(feature = "chain-electrum")]
+use ldk_node::config::ElectrumSyncConfig;
+use ldk_node::config::{Config, EsploraSyncConfig};
 use ldk_node::lightning::events::{ClosureReason, PaymentFailureReason};
 use ldk_node::lightning::ln::channelmanager::PaymentId;
 use ldk_node::lightning::ln::types::ChannelId;
@@ -208,12 +210,20 @@ fn main() {
 				);
 			},
 		},
+		#[cfg(feature = "chain-electrum")]
 		ChainSource::Electrum { server_url, force_wallet_full_scan } => {
 			let sync_config = force_wallet_full_scan.then(|| ElectrumSyncConfig {
 				force_wallet_full_scan: true,
 				..ElectrumSyncConfig::default()
 			});
 			builder.set_chain_source_electrum(server_url, sync_config);
+		},
+		#[cfg(not(feature = "chain-electrum"))]
+		ChainSource::Electrum { .. } => {
+			error!(
+				"Electrum chain source is disabled in this build. Use Bitcoind or Esplora, or rebuild with --features chain-electrum and RUSTFLAGS='--cfg buggy_electrum_sync'."
+			);
+			std::process::exit(-1);
 		},
 		ChainSource::Esplora { server_url, force_wallet_full_scan } => {
 			let sync_config = force_wallet_full_scan.then(|| EsploraSyncConfig {

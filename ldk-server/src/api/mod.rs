@@ -135,6 +135,8 @@ pub(crate) fn build_channel_config_from_proto(
 		accept_underpaying_htlcs: proto_channel_config
 			.accept_underpaying_htlcs
 			.unwrap_or(default_config.accept_underpaying_htlcs),
+		inbound_splice_min_depth: default_config.inbound_splice_min_depth,
+		outbound_splice_min_depth: default_config.outbound_splice_min_depth,
 	})
 }
 

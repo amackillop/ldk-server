@@ -17,8 +17,8 @@ use clap::Parser;
 use ldk_node::bitcoin::secp256k1::PublicKey;
 use ldk_node::bitcoin::Network;
 use ldk_node::config::{
-	AnchorChannelsConfig, AsyncPaymentsRole, ForwardedPaymentTrackingMode, HRNResolverConfig,
-	HumanReadableNamesConfig,
+	AnchorChannelsConfig, AsyncPaymentsRole, ChannelConfig, ForwardedPaymentTrackingMode,
+	HRNResolverConfig, HumanReadableNamesConfig,
 };
 use ldk_node::lightning::ln::msgs::SocketAddress;
 use ldk_node::lightning::routing::gossip::NodeAlias;
@@ -1151,6 +1151,8 @@ impl From<LSPS2ServiceTomlConfig> for LSPS2ServiceConfig {
 			splice_fallback,
 		} = val;
 
+		let default_channel = ChannelConfig::default();
+
 		Self {
 			advertise_service,
 			channel_opening_fee_ppm,
@@ -1162,6 +1164,8 @@ impl From<LSPS2ServiceTomlConfig> for LSPS2ServiceConfig {
 			max_payment_size_msat,
 			client_trusts_lsp,
 			disable_client_reserve,
+			inbound_splice_min_depth: default_channel.inbound_splice_min_depth,
+			outbound_splice_min_depth: default_channel.outbound_splice_min_depth,
 			require_token,
 			splice_fallback: splice_fallback.into(),
 		}
@@ -1806,6 +1810,8 @@ mod tests {
 				max_payment_size_msat: 25000000000,
 				client_trusts_lsp: true,
 				disable_client_reserve: false,
+				inbound_splice_min_depth: ChannelConfig::default().inbound_splice_min_depth,
+				outbound_splice_min_depth: ChannelConfig::default().outbound_splice_min_depth,
 				splice_fallback: LSPS2SpliceFallback::FailPayment,
 			}),
 			log_level: LevelFilter::Trace,
@@ -2974,6 +2980,8 @@ mod tests {
 				max_payment_size_msat: 25000000000,
 				client_trusts_lsp: true,
 				disable_client_reserve: false,
+				inbound_splice_min_depth: ChannelConfig::default().inbound_splice_min_depth,
+				outbound_splice_min_depth: ChannelConfig::default().outbound_splice_min_depth,
 				splice_fallback: LSPS2SpliceFallback::FailPayment,
 			}),
 			log_level: LevelFilter::Info,
