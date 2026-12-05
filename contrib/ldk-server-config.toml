@@ -162,7 +162,7 @@ disable_client_reserve = false
 
 # What to do with a buy that can't be spliced into the client's channel, because the client lacks
 # splicing, `client_trusts_lsp` is set, `outbound_splice_min_depth` is non-zero, or the payment
-# is above the channel's HTLC maximum:
+# is above the client's advertised `max_htlc_value_in_flight_msat`:
 # "open_channel" (the default) opens a new channel beside it, "fail_payment" fails the payment back
 # and leaves the client one channel. With `client_trusts_lsp` set, "fail_payment" fails every buy
 # from a client that has a channel. A client with no channel, or only ones shutting down, always

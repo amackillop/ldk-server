@@ -260,13 +260,14 @@ channel opening cost.
 
 A buy from a client that already has a channel with the LSP is spliced into that channel instead
 of opening another, if the client supports splicing, `client_trusts_lsp` is off,
-`outbound_splice_min_depth` is `0`, and the channel can carry the payment. The most a channel
-carries in flight is the smaller of the client's `max_htlc_value_in_flight_msat`, fixed when the
-channel opens, and the channel's value less both reserves, which only a splice raises. The LSP
-checks the payment against that limit as it stands before the splice, so a payment the splice
-would make room for is not spliced. A buy waits for the channel while it is not yet usable, is
-being spliced for another buy, or has HTLCs in flight or queued to the client that leave no room
-for the payment.
+`outbound_splice_min_depth` is `0`, and the client's advertised `max_htlc_value_in_flight_msat`
+carries the payment. The splice raises the channel's value by the payment plus the
+over-provisioning, so the client's advertised limit is what can stop it. A client on LDK at its
+default of 100% of the channel for an unannounced channel advertises no limit beyond each
+funding's value, so the limit follows the channel; an older client, or a channel it opened
+before, holds it at the opening value. A buy waits for the channel while it is not yet usable,
+is being spliced for another buy, or has HTLCs in flight or queued to the client that leave no
+room for the payment within that limit.
 
 `inbound_splice_min_depth` and `outbound_splice_min_depth` set the splice confirmation depths
 applied to LSPS2 client channels (both new and existing channels on startup), each defaulting to
