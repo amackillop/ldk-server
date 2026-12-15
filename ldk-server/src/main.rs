@@ -208,12 +208,6 @@ fn main() {
 				);
 			},
 		},
-		ChainSource::Electrum { .. } => {
-			error!(
-				"LDK Node no longer supports an Electrum chain source. Use Bitcoind or Esplora."
-			);
-			std::process::exit(-1);
-		},
 		ChainSource::Esplora { server_url, force_wallet_full_scan } => {
 			let sync_config = force_wallet_full_scan.then(|| EsploraSyncConfig {
 				force_wallet_full_scan: true,
