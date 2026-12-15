@@ -160,6 +160,13 @@ disable_client_reserve = false
 # keeping non-client routing channels at their default confirmation depth.
 # outbound_splice_min_depth = 6
 
+# Whether the LSP's contributions on an LSPS2 client channel join only splices the LSP starts
+# (defaults to true): a buy then waits for the client's own pending splice to lock. Set to false,
+# a buy is made an RBF of the client's splice where LDK allows one, which a client that locks its
+# splices at zero confirmations refuses, failing the buy's payment; the RBF locks at one
+# confirmation at least.
+# contribute_only_to_own_splices = true
+
 # What to do with a buy that can't be spliced into the client's channel, because the client lacks
 # splicing, `client_trusts_lsp` is set, `outbound_splice_min_depth` is non-zero, or the payment
 # is above the client's advertised `max_htlc_value_in_flight_msat`:

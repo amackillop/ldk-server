@@ -275,6 +275,12 @@ applied to LSPS2 client channels (both new and existing channels on startup), ea
 `outbound_splice_min_depth = 0` to enable zero-conf LSPS2 splice-ins while still requiring
 confirmations (`inbound_splice_min_depth`) when a client contributes inputs or outputs.
 
+`contribute_only_to_own_splices`, `true` by default, keeps the LSP's contributions on LSPS2 client
+channels to splices the LSP starts, so a buy waits for the client's own pending splice to lock.
+Set to `false`, a buy is made an RBF of the client's splice where LDK allows one; a client that
+locks its splices at zero confirmations refuses it, which fails the buy's payment, and the RBF
+locks at one confirmation at least.
+
 `splice_fallback` sets what happens to a buy that can't be spliced: the client lacks splicing,
 `client_trusts_lsp` is on, no channel has `outbound_splice_min_depth = 0`, or no channel can
 carry the payment. `"open_channel"`, the default, opens a new channel beside the client's.

@@ -1114,6 +1114,7 @@ struct LSPS2ServiceTomlConfig {
 	disable_client_reserve: bool,
 	inbound_splice_min_depth: Option<u32>,
 	outbound_splice_min_depth: Option<u32>,
+	contribute_only_to_own_splices: Option<bool>,
 	require_token: Option<String>,
 	#[serde(default)]
 	splice_fallback: SpliceFallbackToml,
@@ -1151,6 +1152,7 @@ impl From<LSPS2ServiceTomlConfig> for LSPS2ServiceConfig {
 			disable_client_reserve,
 			inbound_splice_min_depth,
 			outbound_splice_min_depth,
+			contribute_only_to_own_splices,
 			require_token,
 			splice_fallback,
 		} = val;
@@ -1174,7 +1176,7 @@ impl From<LSPS2ServiceTomlConfig> for LSPS2ServiceConfig {
 				.unwrap_or(default_channel.outbound_splice_min_depth),
 			require_token,
 			splice_fallback: splice_fallback.into(),
-			contribute_only_to_own_splices: true,
+			contribute_only_to_own_splices: contribute_only_to_own_splices.unwrap_or(true),
 		}
 	}
 }
@@ -1633,6 +1635,7 @@ mod tests {
 				disable_client_reserve = false
 				inbound_splice_min_depth = 3
 				outbound_splice_min_depth = 0
+				contribute_only_to_own_splices = false
 				splice_fallback = "fail_payment"
 
 				[tor]
@@ -1822,7 +1825,7 @@ mod tests {
 				inbound_splice_min_depth: 3,
 				outbound_splice_min_depth: 0,
 				splice_fallback: LSPS2SpliceFallback::FailPayment,
-				contribute_only_to_own_splices: true,
+				contribute_only_to_own_splices: false,
 			}),
 			log_level: LevelFilter::Trace,
 			log_file_path: Some("/var/log/ldk-server.log".to_string()),
@@ -1866,11 +1869,13 @@ mod tests {
 				c.splice_fallback,
 				c.inbound_splice_min_depth,
 				c.outbound_splice_min_depth,
+				c.contribute_only_to_own_splices,
 			)),
 			expected.lsps2_service_config.map(|c| (
 				c.splice_fallback,
 				c.inbound_splice_min_depth,
 				c.outbound_splice_min_depth,
+				c.contribute_only_to_own_splices,
 			))
 		);
 		assert_eq!(config.log_level, expected.log_level);
@@ -2102,6 +2107,26 @@ mod tests {
 		assert_eq!(configured.outbound_splice_min_depth, 0);
 
 		assert!(parse("outbound_splice_min_depth = -1\n").is_err());
+	}
+
+	#[test]
+	fn test_lsps2_service_contribute_only_to_own_splices() {
+		let parse = |extra: &str| {
+			let toml = format!("{}{}", lsps2_service_toml(), extra);
+			toml::from_str::<LSPS2ServiceTomlConfig>(&toml).map(LSPS2ServiceConfig::from)
+		};
+		assert!(parse("").unwrap().contribute_only_to_own_splices);
+		assert!(
+			parse("contribute_only_to_own_splices = true\n")
+				.unwrap()
+				.contribute_only_to_own_splices
+		);
+		assert!(
+			!parse("contribute_only_to_own_splices = false\n")
+				.unwrap()
+				.contribute_only_to_own_splices
+		);
+		assert!(parse("contribute_only_to_own_splices = 1\n").is_err());
 	}
 
 	fn lsps2_service_toml() -> &'static str {
@@ -3020,7 +3045,7 @@ mod tests {
 				inbound_splice_min_depth: 3,
 				outbound_splice_min_depth: 0,
 				splice_fallback: LSPS2SpliceFallback::FailPayment,
-				contribute_only_to_own_splices: true,
+				contribute_only_to_own_splices: false,
 			}),
 			log_level: LevelFilter::Info,
 			log_file_path: Some("/tmp_cli/ldk-server.log".to_string()),
@@ -3063,11 +3088,13 @@ mod tests {
 				c.splice_fallback,
 				c.inbound_splice_min_depth,
 				c.outbound_splice_min_depth,
+				c.contribute_only_to_own_splices,
 			)),
 			expected.lsps2_service_config.map(|c| (
 				c.splice_fallback,
 				c.inbound_splice_min_depth,
 				c.outbound_splice_min_depth,
+				c.contribute_only_to_own_splices,
 			))
 		);
 		assert_eq!(config.pathfinding_scores_source_url, expected.pathfinding_scores_source_url);
