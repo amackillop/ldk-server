@@ -1351,7 +1351,7 @@ checksum = "bbd2bcb4c963f2ddae06a2efc7e9f3591312473c50c6685e1f298068316e66fe"
 [[package]]
 name = "ldk-node"
 version = "0.8.0+git"
-source = "git+https://github.com/amackillop/ldk-node?rev=7e27291ab4ef42452d712c3e05265954f8f8e25d#7e27291ab4ef42452d712c3e05265954f8f8e25d"
+source = "git+https://github.com/amackillop/ldk-node?rev=175cd67409805cde4fc40ce657eabd5fe6265fd5#175cd67409805cde4fc40ce657eabd5fe6265fd5"
 dependencies = [
  "async-trait",
  "base64 0.22.1",
@@ -1520,7 +1520,7 @@ dependencies = [
 [[package]]
 name = "lightning"
 version = "0.3.0-rc5"
-source = "git+https://github.com/amackillop/rust-lightning?rev=c541875f266c120b7894b0b223e99fb55e431330#c541875f266c120b7894b0b223e99fb55e431330"
+source = "git+https://github.com/amackillop/rust-lightning?rev=8653ce2e17a32b679326e2e181c2318968190385#8653ce2e17a32b679326e2e181c2318968190385"
 dependencies = [
  "bech32",
  "bitcoin",
@@ -1537,7 +1537,7 @@ dependencies = [
 [[package]]
 name = "lightning-background-processor"
 version = "0.3.0-rc5"
-source = "git+https://github.com/amackillop/rust-lightning?rev=c541875f266c120b7894b0b223e99fb55e431330#c541875f266c120b7894b0b223e99fb55e431330"
+source = "git+https://github.com/amackillop/rust-lightning?rev=8653ce2e17a32b679326e2e181c2318968190385#8653ce2e17a32b679326e2e181c2318968190385"
 dependencies = [
  "bitcoin",
  "bitcoin-io",
@@ -1551,7 +1551,7 @@ dependencies = [
 [[package]]
 name = "lightning-block-sync"
 version = "0.3.0-rc5"
-source = "git+https://github.com/amackillop/rust-lightning?rev=c541875f266c120b7894b0b223e99fb55e431330#c541875f266c120b7894b0b223e99fb55e431330"
+source = "git+https://github.com/amackillop/rust-lightning?rev=8653ce2e17a32b679326e2e181c2318968190385#8653ce2e17a32b679326e2e181c2318968190385"
 dependencies = [
  "bitcoin",
  "bitreq",
@@ -1563,7 +1563,7 @@ dependencies = [
 [[package]]
 name = "lightning-dns-resolver"
 version = "0.4.0-rc5"
-source = "git+https://github.com/amackillop/rust-lightning?rev=c541875f266c120b7894b0b223e99fb55e431330#c541875f266c120b7894b0b223e99fb55e431330"
+source = "git+https://github.com/amackillop/rust-lightning?rev=8653ce2e17a32b679326e2e181c2318968190385#8653ce2e17a32b679326e2e181c2318968190385"
 dependencies = [
  "dnssec-prover",
  "lightning",
@@ -1574,7 +1574,7 @@ dependencies = [
 [[package]]
 name = "lightning-invoice"
 version = "0.35.0-rc5"
-source = "git+https://github.com/amackillop/rust-lightning?rev=c541875f266c120b7894b0b223e99fb55e431330#c541875f266c120b7894b0b223e99fb55e431330"
+source = "git+https://github.com/amackillop/rust-lightning?rev=8653ce2e17a32b679326e2e181c2318968190385#8653ce2e17a32b679326e2e181c2318968190385"
 dependencies = [
  "bech32",
  "bitcoin",
@@ -1585,7 +1585,7 @@ dependencies = [
 [[package]]
 name = "lightning-liquidity"
 version = "0.3.0-rc5"
-source = "git+https://github.com/amackillop/rust-lightning?rev=c541875f266c120b7894b0b223e99fb55e431330#c541875f266c120b7894b0b223e99fb55e431330"
+source = "git+https://github.com/amackillop/rust-lightning?rev=8653ce2e17a32b679326e2e181c2318968190385#8653ce2e17a32b679326e2e181c2318968190385"
 dependencies = [
  "bitcoin",
  "bitreq",
@@ -1601,7 +1601,7 @@ dependencies = [
 [[package]]
 name = "lightning-macros"
 version = "0.2.2+git"
-source = "git+https://github.com/amackillop/rust-lightning?rev=c541875f266c120b7894b0b223e99fb55e431330#c541875f266c120b7894b0b223e99fb55e431330"
+source = "git+https://github.com/amackillop/rust-lightning?rev=8653ce2e17a32b679326e2e181c2318968190385#8653ce2e17a32b679326e2e181c2318968190385"
 dependencies = [
  "proc-macro2",
  "quote",
@@ -1611,7 +1611,7 @@ dependencies = [
 [[package]]
 name = "lightning-net-tokio"
 version = "0.3.0-rc5"
-source = "git+https://github.com/amackillop/rust-lightning?rev=c541875f266c120b7894b0b223e99fb55e431330#c541875f266c120b7894b0b223e99fb55e431330"
+source = "git+https://github.com/amackillop/rust-lightning?rev=8653ce2e17a32b679326e2e181c2318968190385#8653ce2e17a32b679326e2e181c2318968190385"
 dependencies = [
  "bitcoin",
  "lightning",
@@ -1621,7 +1621,7 @@ dependencies = [
 [[package]]
 name = "lightning-persister"
 version = "0.3.0-rc5"
-source = "git+https://github.com/amackillop/rust-lightning?rev=c541875f266c120b7894b0b223e99fb55e431330#c541875f266c120b7894b0b223e99fb55e431330"
+source = "git+https://github.com/amackillop/rust-lightning?rev=8653ce2e17a32b679326e2e181c2318968190385#8653ce2e17a32b679326e2e181c2318968190385"
 dependencies = [
  "bitcoin",
  "lightning",
@@ -1632,7 +1632,7 @@ dependencies = [
 [[package]]
 name = "lightning-rapid-gossip-sync"
 version = "0.3.0-rc5"
-source = "git+https://github.com/amackillop/rust-lightning?rev=c541875f266c120b7894b0b223e99fb55e431330#c541875f266c120b7894b0b223e99fb55e431330"
+source = "git+https://github.com/amackillop/rust-lightning?rev=8653ce2e17a32b679326e2e181c2318968190385#8653ce2e17a32b679326e2e181c2318968190385"
 dependencies = [
  "bitcoin",
  "bitcoin-io",
@@ -1643,7 +1643,7 @@ dependencies = [
 [[package]]
 name = "lightning-transaction-sync"
 version = "0.3.0-rc5"
-source = "git+https://github.com/amackillop/rust-lightning?rev=c541875f266c120b7894b0b223e99fb55e431330#c541875f266c120b7894b0b223e99fb55e431330"
+source = "git+https://github.com/amackillop/rust-lightning?rev=8653ce2e17a32b679326e2e181c2318968190385#8653ce2e17a32b679326e2e181c2318968190385"
 dependencies = [
  "bitcoin",
  "esplora-client 0.13.0",
@@ -1655,7 +1655,7 @@ dependencies = [
 [[package]]
 name = "lightning-types"
 version = "0.4.0-rc5"
-source = "git+https://github.com/amackillop/rust-lightning?rev=c541875f266c120b7894b0b223e99fb55e431330#c541875f266c120b7894b0b223e99fb55e431330"
+source = "git+https://github.com/amackillop/rust-lightning?rev=8653ce2e17a32b679326e2e181c2318968190385#8653ce2e17a32b679326e2e181c2318968190385"
 dependencies = [
  "bitcoin",
 ]
@@ -1935,7 +1935,7 @@ checksum = "7edddbd0b52d732b21ad9a5fab5c704c14cd949e5e9a1ec5929a24fded1b904c"
 [[package]]
 name = "possiblyrandom"
 version = "0.2.0"
-source = "git+https://github.com/amackillop/rust-lightning?rev=c541875f266c120b7894b0b223e99fb55e431330#c541875f266c120b7894b0b223e99fb55e431330"
+source = "git+https://github.com/amackillop/rust-lightning?rev=8653ce2e17a32b679326e2e181c2318968190385#8653ce2e17a32b679326e2e181c2318968190385"
 dependencies = [
  "getrandom 0.2.16",
 ]
