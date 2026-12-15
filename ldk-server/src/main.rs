@@ -24,8 +24,6 @@ use hex::DisplayHex;
 use hyper::server::conn::http2;
 use hyper_util::rt::{TokioExecutor, TokioIo};
 use ldk_node::bitcoin::Network;
-#[cfg(feature = "chain-electrum")]
-use ldk_node::config::ElectrumSyncConfig;
 use ldk_node::config::{Config, EsploraSyncConfig};
 use ldk_node::lightning::events::{ClosureReason, PaymentFailureReason};
 use ldk_node::lightning::ln::channelmanager::PaymentId;
@@ -210,18 +208,9 @@ fn main() {
 				);
 			},
 		},
-		#[cfg(feature = "chain-electrum")]
-		ChainSource::Electrum { server_url, force_wallet_full_scan } => {
-			let sync_config = force_wallet_full_scan.then(|| ElectrumSyncConfig {
-				force_wallet_full_scan: true,
-				..ElectrumSyncConfig::default()
-			});
-			builder.set_chain_source_electrum(server_url, sync_config);
-		},
-		#[cfg(not(feature = "chain-electrum"))]
 		ChainSource::Electrum { .. } => {
 			error!(
-				"Electrum chain source is disabled in this build. Use Bitcoind or Esplora, or rebuild with --features chain-electrum and RUSTFLAGS='--cfg buggy_electrum_sync'."
+				"LDK Node no longer supports an Electrum chain source. Use Bitcoind or Esplora."
 			);
 			std::process::exit(-1);
 		},
@@ -628,6 +617,12 @@ fn main() {
 								error!("Failed to mark event as handled: {e}");
 							}
 						},
+						// Opt-in in LDK Node's Config, which this server leaves off.
+						Event::OnchainWalletSynced { .. } | Event::SpliceTxStatusChanged { .. } => {
+							if let Err(e) = event_node.event_handled() {
+								error!("Failed to mark event as handled: {e}");
+							}
+						},
 						Event::PaymentForwarded {
 							prev_htlcs,
 							next_htlcs,
@@ -690,6 +685,7 @@ fn main() {
 							user_channel_id,
 							counterparty_node_id,
 							new_funding_txo,
+							..
 						} => {
 							info!(
 								"SPLICE_NEGOTIATED: {} from counterparty {}",
@@ -716,6 +712,7 @@ fn main() {
 							counterparty_node_id,
 							reason,
 							parameters,
+							..
 						} => {
 							info!(
 								"SPLICE_NEGOTIATION_FAILED: {} from counterparty {}, reason {:?}",

@@ -1174,6 +1174,7 @@ impl From<LSPS2ServiceTomlConfig> for LSPS2ServiceConfig {
 				.unwrap_or(default_channel.outbound_splice_min_depth),
 			require_token,
 			splice_fallback: splice_fallback.into(),
+			contribute_only_to_own_splices: true,
 		}
 	}
 }
@@ -1821,6 +1822,7 @@ mod tests {
 				inbound_splice_min_depth: 3,
 				outbound_splice_min_depth: 0,
 				splice_fallback: LSPS2SpliceFallback::FailPayment,
+				contribute_only_to_own_splices: true,
 			}),
 			log_level: LevelFilter::Trace,
 			log_file_path: Some("/var/log/ldk-server.log".to_string()),
@@ -3018,6 +3020,7 @@ mod tests {
 				inbound_splice_min_depth: 3,
 				outbound_splice_min_depth: 0,
 				splice_fallback: LSPS2SpliceFallback::FailPayment,
+				contribute_only_to_own_splices: true,
 			}),
 			log_level: LevelFilter::Info,
 			log_file_path: Some("/tmp_cli/ldk-server.log".to_string()),

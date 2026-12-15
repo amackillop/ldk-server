@@ -12,7 +12,7 @@ use std::sync::Arc;
 
 use ldk_node::bitcoin::secp256k1::PublicKey;
 use ldk_node::bitcoin::Address;
-use ldk_node::UserChannelId;
+use ldk_node::{UserChannelId, UserSpliceId};
 use ldk_server_grpc::api::splice_in_request::Amount;
 use ldk_server_grpc::api::{
 	BumpChannelFundingFeeRequest, BumpChannelFundingFeeResponse, SpliceInRequest, SpliceInResponse,
@@ -20,7 +20,7 @@ use ldk_server_grpc::api::{
 };
 
 use crate::api::error::LdkServerError;
-use crate::api::error::LdkServerErrorCode::InvalidRequestError;
+use crate::api::error::LdkServerErrorCode::{InternalServerError, InvalidRequestError};
 use crate::api::require_amount;
 use crate::service::Context;
 
@@ -31,13 +31,23 @@ pub(crate) async fn handle_splice_in_request(
 	let counterparty_node_id = parse_counterparty_node_id(&request.counterparty_node_id)?;
 
 	match require_amount(request.amount)? {
-		Amount::SpliceAmountSats(amount_sats) => {
-			context.node.splice_in(&user_channel_id, counterparty_node_id, amount_sats, None)?
-		},
-		Amount::AllFunds(_) => {
-			context.node.splice_in_with_all(&user_channel_id, counterparty_node_id, None)?
-		},
-	}
+		Amount::SpliceAmountSats(amount_sats) => context.node.splice_in(
+			&user_channel_id,
+			counterparty_node_id,
+			amount_sats,
+			None,
+			None,
+			new_user_splice_id()?,
+		)?,
+		Amount::AllFunds(_) => context.node.splice_in_with_all(
+			&user_channel_id,
+			counterparty_node_id,
+			None,
+			None,
+			Vec::new(),
+			new_user_splice_id()?,
+		)?,
+	};
 
 	Ok(SpliceInResponse {})
 }
@@ -69,6 +79,8 @@ pub(crate) async fn handle_splice_out_request(
 		&address,
 		request.splice_amount_sats,
 		None,
+		None,
+		new_user_splice_id()?,
 	)?;
 
 	Ok(SpliceOutResponse { address: address.to_string() })
@@ -79,8 +91,24 @@ pub(crate) async fn handle_bump_channel_funding_fee_request(
 ) -> Result<BumpChannelFundingFeeResponse, LdkServerError> {
 	let user_channel_id = parse_user_channel_id(&request.user_channel_id)?;
 	let counterparty_node_id = parse_counterparty_node_id(&request.counterparty_node_id)?;
-	context.node.bump_channel_funding_fee(&user_channel_id, counterparty_node_id, None)?;
+	// `None` keeps the bumped splice's id, by which the LSPS2 service follows its own splices.
+	context.node.bump_channel_funding_fee(
+		&user_channel_id,
+		counterparty_node_id,
+		None,
+		None,
+		None,
+	)?;
 	Ok(BumpChannelFundingFeeResponse {})
+}
+
+/// Random: LDK Node treats a splice given the id of an LSPS2 service splice as that splice.
+fn new_user_splice_id() -> Result<UserSpliceId, LdkServerError> {
+	let mut bytes = [0u8; 16];
+	getrandom::getrandom(&mut bytes).map_err(|e| {
+		LdkServerError::new(InternalServerError, format!("Failed to generate a splice id: {e}"))
+	})?;
+	Ok(UserSpliceId(u128::from_be_bytes(bytes)))
 }
 
 fn parse_user_channel_id(id: &str) -> Result<UserChannelId, LdkServerError> {

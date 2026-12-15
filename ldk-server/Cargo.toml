@@ -13,7 +13,7 @@ keywords = ["bitcoin", "lightning", "ldk", "server"]
 categories = ["cryptography::cryptocurrencies"]
 
 [dependencies]
-ldk-node = { git = "https://github.com/amackillop/ldk-node", rev = "681da29d66fd7db72d47f38fbd19f9d474c8ca15", default-features = false, features = ["chain-esplora", "chain-bitcoind", "storage-sqlite", "storage-filesystem", "storage-vss", "storage-postgres", "unified-payments"] }
+ldk-node = { git = "https://github.com/amackillop/ldk-node", rev = "7e27291ab4ef42452d712c3e05265954f8f8e25d", default-features = false, features = ["aws-lc-rs", "chain-esplora", "chain-bitcoind", "storage-sqlite-bundled", "storage-filesystem", "storage-vss", "storage-postgres", "unified-payments"] }
 serde = { version = "1.0.203", default-features = false, features = ["derive"] }
 hyper = { version = "1", default-features = false, features = ["server", "http2"] }
 http-body-util = { version = "0.1", default-features = false }
@@ -35,7 +35,6 @@ clap = { version = "4.0.5", default-features = false, features = ["derive", "std
 
 [features]
 default = []
-chain-electrum = ["ldk-node/chain-electrum"]
 
 # Experimental Features.
 experimental-lsps2-support = []

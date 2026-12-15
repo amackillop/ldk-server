@@ -101,6 +101,7 @@ impl From<NodeError> for LdkServerError {
 			| NodeError::InvalidBlindedPaths
 			| NodeError::InvalidPayerProof
 			| NodeError::PayerProofCreationFailed
+			| NodeError::InvalidSpliceId
 			| NodeError::AsyncPaymentServicesDisabled => {
 				(error.to_string(), LdkServerErrorCode::InvalidRequestError)
 			},
@@ -120,7 +121,11 @@ impl From<NodeError> for LdkServerError {
 			| NodeError::InsufficientFunds
 			| NodeError::UnsupportedCurrency
 			| NodeError::HrnParsingFailed
-			| NodeError::LiquidityFeeTooHigh => (error.to_string(), LdkServerErrorCode::LightningError),
+			| NodeError::RouteNotFound
+			| NodeError::LiquidityFeeTooHigh
+			| NodeError::LiquidityToSelfDelayTooHigh => {
+				(error.to_string(), LdkServerErrorCode::LightningError)
+			},
 			NodeError::AlreadyRunning
 			| NodeError::NotRunning
 			| NodeError::PersistenceFailed
@@ -134,6 +139,7 @@ impl From<NodeError> for LdkServerError {
 			| NodeError::LiquidityRequestFailed
 			| NodeError::OnchainTxCreationFailed
 			| NodeError::OnchainTxSigningFailed
+			| NodeError::MessageSigningFailed
 			| NodeError::TxSyncFailed
 			| NodeError::InvalidScriptPubKey
 			| NodeError::LnurlAuthFailed

@@ -658,7 +658,9 @@ pub(crate) fn graph_node_announcement_to_proto(
 pub(crate) fn graph_node_to_proto(node: NodeInfo) -> ldk_server_grpc::types::GraphNode {
 	ldk_server_grpc::types::GraphNode {
 		channels: node.channels,
-		announcement_info: node.announcement_info.map(graph_node_announcement_to_proto),
+		announcement_info: node
+			.announcement_info
+			.map(|info| graph_node_announcement_to_proto(*info)),
 	}
 }
 

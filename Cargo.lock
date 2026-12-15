@@ -193,16 +193,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "bdk_electrum"
-version = "0.24.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "00a9846105bf6e751adbb6946b000ff919ce24a15a941cbfe68485549b552a9c"
-dependencies = [
- "bdk_core",
- "electrum-client",
-]
-
-[[package]]
 name = "bdk_esplora"
 version = "0.22.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -234,7 +224,6 @@ checksum = "163ec032e0a5a795ded2a7e47fc40a887c75743326483147e4465159c53abdc4"
 dependencies = [
  "bdk_chain",
  "bdk_tx",
- "bip39 2.2.2",
  "bitcoin",
  "miniscript",
  "rand_core 0.6.4",
@@ -256,17 +245,6 @@ checksum = "ebe7a7f5928d264879d5b65eb18a72ea1890c57f22d62ee2eba93f207a6a020b"
 dependencies = [
  "bitcoin",
  "percent-encoding-rfc3986",
-]
-
-[[package]]
-name = "bip39"
-version = "2.2.2"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "90dbd31c98227229239363921e60fcf5e558e43ec69094d46fc4996f08d1d5bc"
-dependencies = [
- "bitcoin_hashes",
- "serde",
- "unicode-normalization",
 ]
 
 [[package]]
@@ -333,7 +311,7 @@ checksum = "0b47c4ab7a93edb0c7198c5535ed9b52b63095f4e9b45279c6736cec4b856baf"
 [[package]]
 name = "bitcoin-payment-instructions"
 version = "0.6.0"
-source = "git+https://github.com/benthecarman/bitcoin-payment-instructions?rev=7b082636f8136fbc298c1c0a567245b0df7821d7#7b082636f8136fbc298c1c0a567245b0df7821d7"
+source = "git+https://github.com/benthecarman/bitcoin-payment-instructions?rev=b787f0baf7e8c82a64b578eb81bf358a40b731f8#b787f0baf7e8c82a64b578eb81bf358a40b731f8"
 dependencies = [
  "bitcoin",
  "dnssec-prover",
@@ -638,23 +616,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "48c757948c5ede0e46177b7add2e67155f70e33c07fea8284df6576da70b3719"
 
 [[package]]
-name = "electrum-client"
-version = "0.25.2"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "19701e9c0ce6e3337eb31bd307b854e762c6ffa2ccd19167ebd3588ec53e4447"
-dependencies = [
- "bitcoin",
- "byteorder",
- "libc",
- "log",
- "rustls",
- "serde",
- "serde_json",
- "webpki-roots",
- "winapi",
-]
-
-[[package]]
 name = "equivalent"
 version = "1.0.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -704,18 +665,6 @@ name = "fallible-iterator"
 version = "0.2.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "4443176a9f2c162692bd3d352d745ef9413eec5782a80d8fd6f8a1ac692a07f7"
-
-[[package]]
-name = "fallible-iterator"
-version = "0.3.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "2acce4a10f12dc2fb14a218589d4f1f62ef011b2d0cc4b3cb1bba8e94da14649"
-
-[[package]]
-name = "fallible-streaming-iterator"
-version = "0.1.9"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "7360491ce676a36bf9bb3c56c1aa791658183a54d2744120f27285738d90465a"
 
 [[package]]
 name = "fastrand"
@@ -964,15 +913,6 @@ name = "hashbrown"
 version = "0.16.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "5419bdc4f6a9207fbeba6d11b604d481addf78ecd10c11ad51e76c2f6482748d"
-
-[[package]]
-name = "hashlink"
-version = "0.9.1"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "6ba4ff7128dee98c7dc9794b6a411377e1404dba1c97deb8d1a55297bd25d8af"
-dependencies = [
- "hashbrown 0.14.5",
-]
 
 [[package]]
 name = "heck"
@@ -1411,25 +1351,22 @@ checksum = "bbd2bcb4c963f2ddae06a2efc7e9f3591312473c50c6685e1f298068316e66fe"
 [[package]]
 name = "ldk-node"
 version = "0.8.0+git"
-source = "git+https://github.com/amackillop/ldk-node?rev=681da29d66fd7db72d47f38fbd19f9d474c8ca15#681da29d66fd7db72d47f38fbd19f9d474c8ca15"
+source = "git+https://github.com/amackillop/ldk-node?rev=7e27291ab4ef42452d712c3e05265954f8f8e25d#7e27291ab4ef42452d712c3e05265954f8f8e25d"
 dependencies = [
  "async-trait",
  "base64 0.22.1",
  "bdk_chain",
- "bdk_electrum",
  "bdk_esplora",
  "bdk_wallet",
  "bip21",
- "bip39 3.0.0",
+ "bip39",
  "bitcoin",
  "bitcoin-payment-instructions",
  "bitreq",
  "chrono",
- "electrum-client",
  "esplora-client 0.12.3",
  "esplora-client 0.13.0",
  "getrandom 0.3.4",
- "libc",
  "lightning",
  "lightning-background-processor",
  "lightning-block-sync",
@@ -1446,15 +1383,14 @@ dependencies = [
  "native-tls",
  "postgres-native-tls",
  "prost",
- "rusqlite",
  "rustls",
  "serde",
  "serde_json",
+ "sqlite-thin",
  "tokio",
  "tokio-postgres",
  "tokio-util",
  "vss-client-ng",
- "winapi",
 ]
 
 [[package]]
@@ -1583,8 +1519,8 @@ dependencies = [
 
 [[package]]
 name = "lightning"
-version = "0.3.0-rc4"
-source = "git+https://github.com/amackillop/rust-lightning?rev=d94367cbb8abbe3784d83944c9cf57699b3c832d#d94367cbb8abbe3784d83944c9cf57699b3c832d"
+version = "0.3.0-rc5"
+source = "git+https://github.com/amackillop/rust-lightning?rev=c541875f266c120b7894b0b223e99fb55e431330#c541875f266c120b7894b0b223e99fb55e431330"
 dependencies = [
  "bech32",
  "bitcoin",
@@ -1600,8 +1536,8 @@ dependencies = [
 
 [[package]]
 name = "lightning-background-processor"
-version = "0.3.0-rc4"
-source = "git+https://github.com/amackillop/rust-lightning?rev=d94367cbb8abbe3784d83944c9cf57699b3c832d#d94367cbb8abbe3784d83944c9cf57699b3c832d"
+version = "0.3.0-rc5"
+source = "git+https://github.com/amackillop/rust-lightning?rev=c541875f266c120b7894b0b223e99fb55e431330#c541875f266c120b7894b0b223e99fb55e431330"
 dependencies = [
  "bitcoin",
  "bitcoin-io",
@@ -1614,8 +1550,8 @@ dependencies = [
 
 [[package]]
 name = "lightning-block-sync"
-version = "0.3.0-rc4"
-source = "git+https://github.com/amackillop/rust-lightning?rev=d94367cbb8abbe3784d83944c9cf57699b3c832d#d94367cbb8abbe3784d83944c9cf57699b3c832d"
+version = "0.3.0-rc5"
+source = "git+https://github.com/amackillop/rust-lightning?rev=c541875f266c120b7894b0b223e99fb55e431330#c541875f266c120b7894b0b223e99fb55e431330"
 dependencies = [
  "bitcoin",
  "bitreq",
@@ -1626,8 +1562,8 @@ dependencies = [
 
 [[package]]
 name = "lightning-dns-resolver"
-version = "0.4.0-rc4"
-source = "git+https://github.com/amackillop/rust-lightning?rev=d94367cbb8abbe3784d83944c9cf57699b3c832d#d94367cbb8abbe3784d83944c9cf57699b3c832d"
+version = "0.4.0-rc5"
+source = "git+https://github.com/amackillop/rust-lightning?rev=c541875f266c120b7894b0b223e99fb55e431330#c541875f266c120b7894b0b223e99fb55e431330"
 dependencies = [
  "dnssec-prover",
  "lightning",
@@ -1637,8 +1573,8 @@ dependencies = [
 
 [[package]]
 name = "lightning-invoice"
-version = "0.35.0-rc4"
-source = "git+https://github.com/amackillop/rust-lightning?rev=d94367cbb8abbe3784d83944c9cf57699b3c832d#d94367cbb8abbe3784d83944c9cf57699b3c832d"
+version = "0.35.0-rc5"
+source = "git+https://github.com/amackillop/rust-lightning?rev=c541875f266c120b7894b0b223e99fb55e431330#c541875f266c120b7894b0b223e99fb55e431330"
 dependencies = [
  "bech32",
  "bitcoin",
@@ -1648,8 +1584,8 @@ dependencies = [
 
 [[package]]
 name = "lightning-liquidity"
-version = "0.3.0-rc4"
-source = "git+https://github.com/amackillop/rust-lightning?rev=d94367cbb8abbe3784d83944c9cf57699b3c832d#d94367cbb8abbe3784d83944c9cf57699b3c832d"
+version = "0.3.0-rc5"
+source = "git+https://github.com/amackillop/rust-lightning?rev=c541875f266c120b7894b0b223e99fb55e431330#c541875f266c120b7894b0b223e99fb55e431330"
 dependencies = [
  "bitcoin",
  "bitreq",
@@ -1665,7 +1601,7 @@ dependencies = [
 [[package]]
 name = "lightning-macros"
 version = "0.2.2+git"
-source = "git+https://github.com/amackillop/rust-lightning?rev=d94367cbb8abbe3784d83944c9cf57699b3c832d#d94367cbb8abbe3784d83944c9cf57699b3c832d"
+source = "git+https://github.com/amackillop/rust-lightning?rev=c541875f266c120b7894b0b223e99fb55e431330#c541875f266c120b7894b0b223e99fb55e431330"
 dependencies = [
  "proc-macro2",
  "quote",
@@ -1674,8 +1610,8 @@ dependencies = [
 
 [[package]]
 name = "lightning-net-tokio"
-version = "0.3.0-rc4"
-source = "git+https://github.com/amackillop/rust-lightning?rev=d94367cbb8abbe3784d83944c9cf57699b3c832d#d94367cbb8abbe3784d83944c9cf57699b3c832d"
+version = "0.3.0-rc5"
+source = "git+https://github.com/amackillop/rust-lightning?rev=c541875f266c120b7894b0b223e99fb55e431330#c541875f266c120b7894b0b223e99fb55e431330"
 dependencies = [
  "bitcoin",
  "lightning",
@@ -1684,8 +1620,8 @@ dependencies = [
 
 [[package]]
 name = "lightning-persister"
-version = "0.3.0-rc4"
-source = "git+https://github.com/amackillop/rust-lightning?rev=d94367cbb8abbe3784d83944c9cf57699b3c832d#d94367cbb8abbe3784d83944c9cf57699b3c832d"
+version = "0.3.0-rc5"
+source = "git+https://github.com/amackillop/rust-lightning?rev=c541875f266c120b7894b0b223e99fb55e431330#c541875f266c120b7894b0b223e99fb55e431330"
 dependencies = [
  "bitcoin",
  "lightning",
@@ -1695,8 +1631,8 @@ dependencies = [
 
 [[package]]
 name = "lightning-rapid-gossip-sync"
-version = "0.3.0-rc4"
-source = "git+https://github.com/amackillop/rust-lightning?rev=d94367cbb8abbe3784d83944c9cf57699b3c832d#d94367cbb8abbe3784d83944c9cf57699b3c832d"
+version = "0.3.0-rc5"
+source = "git+https://github.com/amackillop/rust-lightning?rev=c541875f266c120b7894b0b223e99fb55e431330#c541875f266c120b7894b0b223e99fb55e431330"
 dependencies = [
  "bitcoin",
  "bitcoin-io",
@@ -1706,11 +1642,10 @@ dependencies = [
 
 [[package]]
 name = "lightning-transaction-sync"
-version = "0.3.0-rc4"
-source = "git+https://github.com/amackillop/rust-lightning?rev=d94367cbb8abbe3784d83944c9cf57699b3c832d#d94367cbb8abbe3784d83944c9cf57699b3c832d"
+version = "0.3.0-rc5"
+source = "git+https://github.com/amackillop/rust-lightning?rev=c541875f266c120b7894b0b223e99fb55e431330#c541875f266c120b7894b0b223e99fb55e431330"
 dependencies = [
  "bitcoin",
- "electrum-client",
  "esplora-client 0.13.0",
  "futures",
  "lightning",
@@ -1719,8 +1654,8 @@ dependencies = [
 
 [[package]]
 name = "lightning-types"
-version = "0.4.0-rc4"
-source = "git+https://github.com/amackillop/rust-lightning?rev=d94367cbb8abbe3784d83944c9cf57699b3c832d#d94367cbb8abbe3784d83944c9cf57699b3c832d"
+version = "0.4.0-rc5"
+source = "git+https://github.com/amackillop/rust-lightning?rev=c541875f266c120b7894b0b223e99fb55e431330#c541875f266c120b7894b0b223e99fb55e431330"
 dependencies = [
  "bitcoin",
 ]
@@ -2000,7 +1935,7 @@ checksum = "7edddbd0b52d732b21ad9a5fab5c704c14cd949e5e9a1ec5929a24fded1b904c"
 [[package]]
 name = "possiblyrandom"
 version = "0.2.0"
-source = "git+https://github.com/amackillop/rust-lightning?rev=d94367cbb8abbe3784d83944c9cf57699b3c832d#d94367cbb8abbe3784d83944c9cf57699b3c832d"
+source = "git+https://github.com/amackillop/rust-lightning?rev=c541875f266c120b7894b0b223e99fb55e431330#c541875f266c120b7894b0b223e99fb55e431330"
 dependencies = [
  "getrandom 0.2.16",
 ]
@@ -2026,7 +1961,7 @@ dependencies = [
  "base64 0.22.1",
  "byteorder",
  "bytes",
- "fallible-iterator 0.2.0",
+ "fallible-iterator",
  "hmac",
  "md-5",
  "memchr",
@@ -2042,7 +1977,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "851ca9db4932932d69f3ea811b1abe63087a0f740a47692619dd40d4899b68be"
 dependencies = [
  "bytes",
- "fallible-iterator 0.2.0",
+ "fallible-iterator",
  "postgres-protocol",
 ]
 
@@ -2362,20 +2297,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "rusqlite"
-version = "0.31.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "b838eba278d213a8beaf485bd313fd580ca4505a00d5871caeb1457c55322cae"
-dependencies = [
- "bitflags 2.10.0",
- "fallible-iterator 0.3.0",
- "fallible-streaming-iterator",
- "hashlink",
- "libsqlite3-sys",
- "smallvec",
-]
-
-[[package]]
 name = "rustc-hash"
 version = "2.1.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2414,7 +2335,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "48e13bd8c0e9365c43cfa5c9e8f9ad49d3c8444926c9aac819e0e4dc503c8fdf"
 dependencies = [
  "aws-lc-rs",
- "log",
  "once_cell",
  "ring",
  "rustls-pki-types",
@@ -2645,6 +2565,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "sqlite-thin"
+version = "0.1.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "8fe2b0166d4b5305d3f8bd2c0609a836224fc043c6fa636bbf79c7fc87441b4a"
+dependencies = [
+ "libsqlite3-sys",
+]
+
+[[package]]
 name = "stable_deref_trait"
 version = "1.2.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2835,7 +2764,7 @@ dependencies = [
  "async-trait",
  "byteorder",
  "bytes",
- "fallible-iterator 0.2.0",
+ "fallible-iterator",
  "futures-channel",
  "futures-util",
  "log",
@@ -3292,28 +3221,6 @@ dependencies = [
  "wasite",
  "web-sys",
 ]
-
-[[package]]
-name = "winapi"
-version = "0.3.9"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "5c839a674fcd7a98952e593242ea400abe93992746761e38641405d28b00f419"
-dependencies = [
- "winapi-i686-pc-windows-gnu",
- "winapi-x86_64-pc-windows-gnu",
-]
-
-[[package]]
-name = "winapi-i686-pc-windows-gnu"
-version = "0.4.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "ac3b87c63620426dd9b991e5ce0329eff545bccbbb34f3be09ff6fb6ab51b7b6"
-
-[[package]]
-name = "winapi-x86_64-pc-windows-gnu"
-version = "0.4.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "712e227841d057c1ee1cd2fb22fa7e5a5461ae8e48fa2ca79ec42cfc1931183f"
 
 [[package]]
 name = "windows-core"
