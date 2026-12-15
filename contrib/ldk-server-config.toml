@@ -155,11 +155,6 @@ disable_client_reserve = false
 # contributes to on an LSPS2 client channel (defaults to 6).
 # inbound_splice_min_depth = 6
 
-# Minimum confirmations required before sending `splice_locked` for a splice the LSP contributes
-# to on an LSPS2 client channel (defaults to 6). Set to 0 for zero-conf LSPS2 splice-ins while
-# keeping non-client routing channels at their default confirmation depth.
-# outbound_splice_min_depth = 6
-
 # Whether the LSP's contributions on an LSPS2 client channel join only splices the LSP starts
 # (defaults to true): a buy then waits for the client's own pending splice to lock. Set to false,
 # a buy is made an RBF of the client's splice where LDK allows one, which a client that locks its
@@ -167,14 +162,17 @@ disable_client_reserve = false
 # confirmation at least.
 # contribute_only_to_own_splices = true
 
-# What to do with a buy that can't be spliced into the client's channel, because the client lacks
-# splicing, `client_trusts_lsp` is set, `outbound_splice_min_depth` is non-zero, or the payment
-# is above the client's advertised `max_htlc_value_in_flight_msat`:
-# "open_channel" (the default) opens a new channel beside it, "fail_payment" fails the payment back
-# and leaves the client one channel. With `client_trusts_lsp` set, "fail_payment" fails every buy
-# from a client that has a channel. A client with no channel, or only ones shutting down, always
-# gets one opened.
-# splice_fallback = "open_channel"
+# What to do with a buy from a client that already has a channel with the LSP. "splice_or_open"
+# (the default) splices the buy into the client's channel, or opens a new channel beside it when
+# it can't be spliced: the client lacks splicing, `client_trusts_lsp` is set, no channel locks the
+# LSP's splices at 0 confirmations (as one the client or the operator opened may not), or the
+# payment is above the client's advertised `max_htlc_value_in_flight_msat`. "splice_or_fail"
+# fails the payment back instead of opening one, leaving the client one channel, and is rejected
+# with `client_trusts_lsp` set, where it would fail every such buy. "open" opens a new channel
+# beside the client's without trying to splice. A client with no channel, or only ones shutting
+# down, always gets one opened. The LSP locks a splice it alone contributes to on an LSPS2 client
+# channel at 0 confirmations.
+# existing_client_buys = "splice_or_open"
 
 # Optional token for clients (uncomment and set if required)
 ## A token we may require to be sent by the clients.

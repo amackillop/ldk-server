@@ -8,6 +8,7 @@
 // licenses.
 
 use std::io;
+use std::marker::PhantomData;
 use std::net::SocketAddr;
 use std::path::{Path, PathBuf};
 use std::str::FromStr;
@@ -22,10 +23,10 @@ use ldk_node::config::{
 };
 use ldk_node::lightning::ln::msgs::SocketAddress;
 use ldk_node::lightning::routing::gossip::NodeAlias;
-use ldk_node::liquidity::{LSPS2ServiceConfig, LSPS2SpliceFallback};
+use ldk_node::liquidity::{LSPS2ExistingClientBuys, LSPS2ServiceConfig};
 use ldk_node::probing::{ProbingConfig, ProbingConfigBuilder};
 use log::LevelFilter;
-use serde::{Deserialize, Serialize};
+use serde::{Deserialize, Deserializer, Serialize};
 
 use crate::util::read_to_string_with_limit;
 
@@ -668,7 +669,7 @@ impl ConfigBuilder {
 				io::ErrorKind::InvalidInput,
 				"`liquidity.lsps2_service` must be defined in config if enabling `experimental-lsps2-support` feature."
 			))?;
-			Some(lsps2_service.into())
+			Some(lsps2_service.try_into()?)
 		};
 
 		#[cfg(not(feature = "experimental-lsps2-support"))]
@@ -1113,32 +1114,73 @@ struct LSPS2ServiceTomlConfig {
 	client_trusts_lsp: bool,
 	disable_client_reserve: bool,
 	inbound_splice_min_depth: Option<u32>,
-	outbound_splice_min_depth: Option<u32>,
 	contribute_only_to_own_splices: Option<bool>,
 	require_token: Option<String>,
 	#[serde(default)]
-	splice_fallback: SpliceFallbackToml,
+	existing_client_buys: ExistingClientBuysToml,
+	#[expect(dead_code, reason = "deserializing the key always fails, so it is never set")]
+	#[serde(default, skip_serializing)]
+	outbound_splice_min_depth: Option<Removed<OutboundSpliceMinDepth>>,
+	#[expect(dead_code, reason = "deserializing the key always fails, so it is never set")]
+	#[serde(default, skip_serializing)]
+	splice_fallback: Option<Removed<SpliceFallback>>,
 }
 
 #[derive(Clone, Copy, Debug, Default, Deserialize, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "snake_case")]
-enum SpliceFallbackToml {
-	FailPayment,
+enum ExistingClientBuysToml {
+	Open,
+	SpliceOrFail,
 	#[default]
-	OpenChannel,
+	SpliceOrOpen,
 }
 
-impl From<SpliceFallbackToml> for LSPS2SpliceFallback {
-	fn from(val: SpliceFallbackToml) -> Self {
+impl From<ExistingClientBuysToml> for LSPS2ExistingClientBuys {
+	fn from(val: ExistingClientBuysToml) -> Self {
 		match val {
-			SpliceFallbackToml::FailPayment => Self::FailPayment,
-			SpliceFallbackToml::OpenChannel => Self::OpenChannel,
+			ExistingClientBuysToml::Open => Self::Open,
+			ExistingClientBuysToml::SpliceOrFail => Self::SpliceOrFail,
+			ExistingClientBuysToml::SpliceOrOpen => Self::SpliceOrOpen,
 		}
 	}
 }
 
-impl From<LSPS2ServiceTomlConfig> for LSPS2ServiceConfig {
-	fn from(val: LSPS2ServiceTomlConfig) -> Self {
+/// A key the config no longer takes. Deserializing one always fails with `K::MESSAGE`, which names
+/// what replaces it, so a config still setting it is rejected rather than silently ignored.
+#[derive(Debug)]
+struct Removed<K>(PhantomData<K>);
+
+trait RemovedKey {
+	const MESSAGE: &'static str;
+}
+
+impl<'de, K: RemovedKey> Deserialize<'de> for Removed<K> {
+	fn deserialize<D: Deserializer<'de>>(_: D) -> Result<Self, D::Error> {
+		Err(serde::de::Error::custom(K::MESSAGE))
+	}
+}
+
+#[derive(Debug)]
+struct OutboundSpliceMinDepth;
+
+impl RemovedKey for OutboundSpliceMinDepth {
+	const MESSAGE: &'static str = "`outbound_splice_min_depth` was removed: LSPS2 client channels \
+		now lock the service's splices at 0 confirmations. To stop splicing buys into a client's \
+		channel, set `existing_client_buys = \"open\"`.";
+}
+
+#[derive(Debug)]
+struct SpliceFallback;
+
+impl RemovedKey for SpliceFallback {
+	const MESSAGE: &'static str = "`splice_fallback` was replaced by `existing_client_buys`: \
+		\"open_channel\" is now \"splice_or_open\" and \"fail_payment\" is now \"splice_or_fail\".";
+}
+
+impl TryFrom<LSPS2ServiceTomlConfig> for LSPS2ServiceConfig {
+	type Error = io::Error;
+
+	fn try_from(val: LSPS2ServiceTomlConfig) -> Result<Self, io::Error> {
 		let LSPS2ServiceTomlConfig {
 			advertise_service,
 			channel_opening_fee_ppm,
@@ -1151,15 +1193,27 @@ impl From<LSPS2ServiceTomlConfig> for LSPS2ServiceConfig {
 			client_trusts_lsp,
 			disable_client_reserve,
 			inbound_splice_min_depth,
-			outbound_splice_min_depth,
 			contribute_only_to_own_splices,
 			require_token,
-			splice_fallback,
+			existing_client_buys,
+			outbound_splice_min_depth: _,
+			splice_fallback: _,
 		} = val;
+
+		let existing_client_buys = LSPS2ExistingClientBuys::from(existing_client_buys);
+		if client_trusts_lsp && existing_client_buys == LSPS2ExistingClientBuys::SpliceOrFail {
+			return Err(io::Error::new(
+				io::ErrorKind::InvalidInput,
+				"In `liquidity.lsps2_service`, `client_trusts_lsp` rules out splicing a buy into a \
+				client's channel, so `existing_client_buys = \"splice_or_fail\"` would fail every buy \
+				from a client that has a channel. Set `existing_client_buys` to \"splice_or_open\" or \
+				\"open\".",
+			));
+		}
 
 		let default_channel = ChannelConfig::default();
 
-		Self {
+		Ok(Self {
 			advertise_service,
 			channel_opening_fee_ppm,
 			channel_over_provisioning_ppm,
@@ -1172,12 +1226,10 @@ impl From<LSPS2ServiceTomlConfig> for LSPS2ServiceConfig {
 			disable_client_reserve,
 			inbound_splice_min_depth: inbound_splice_min_depth
 				.unwrap_or(default_channel.inbound_splice_min_depth),
-			outbound_splice_min_depth: outbound_splice_min_depth
-				.unwrap_or(default_channel.outbound_splice_min_depth),
 			require_token,
-			splice_fallback: splice_fallback.into(),
+			existing_client_buys,
 			contribute_only_to_own_splices: contribute_only_to_own_splices.unwrap_or(true),
-		}
+		})
 	}
 }
 
@@ -1634,9 +1686,8 @@ mod tests {
 				client_trusts_lsp = true
 				disable_client_reserve = false
 				inbound_splice_min_depth = 3
-				outbound_splice_min_depth = 0
 				contribute_only_to_own_splices = false
-				splice_fallback = "fail_payment"
+				existing_client_buys = "open"
 
 				[tor]
 				proxy_address = "127.0.0.1:9050"
@@ -1823,8 +1874,7 @@ mod tests {
 				client_trusts_lsp: true,
 				disable_client_reserve: false,
 				inbound_splice_min_depth: 3,
-				outbound_splice_min_depth: 0,
-				splice_fallback: LSPS2SpliceFallback::FailPayment,
+				existing_client_buys: LSPS2ExistingClientBuys::Open,
 				contribute_only_to_own_splices: false,
 			}),
 			log_level: LevelFilter::Trace,
@@ -1866,15 +1916,13 @@ mod tests {
 		#[cfg(feature = "experimental-lsps2-support")]
 		assert_eq!(
 			config.lsps2_service_config.map(|c| (
-				c.splice_fallback,
+				c.existing_client_buys,
 				c.inbound_splice_min_depth,
-				c.outbound_splice_min_depth,
 				c.contribute_only_to_own_splices,
 			)),
 			expected.lsps2_service_config.map(|c| (
-				c.splice_fallback,
+				c.existing_client_buys,
 				c.inbound_splice_min_depth,
-				c.outbound_splice_min_depth,
 				c.contribute_only_to_own_splices,
 			))
 		);
@@ -2072,61 +2120,91 @@ mod tests {
 		assert_eq!(error.to_string(), "Must set a single chain source, multiple were configured");
 	}
 
-	#[test]
-	fn test_lsps2_service_splice_fallback() {
-		let parse = |line: &str| {
-			let toml = format!("{}{}", lsps2_service_toml(), line);
-			toml::from_str::<LSPS2ServiceTomlConfig>(&toml).map(LSPS2ServiceConfig::from)
-		};
-		assert_eq!(parse("").unwrap().splice_fallback, LSPS2SpliceFallback::OpenChannel);
-		assert_eq!(
-			parse("splice_fallback = \"open_channel\"").unwrap().splice_fallback,
-			LSPS2SpliceFallback::OpenChannel
-		);
-		assert_eq!(
-			parse("splice_fallback = \"fail_payment\"").unwrap().splice_fallback,
-			LSPS2SpliceFallback::FailPayment
-		);
-		assert!(parse("splice_fallback = \"FailPayment\"").is_err());
+	/// Parses `extra` appended to [`lsps2_service_toml`] as the LSPS2 service section, as config
+	/// loading does.
+	fn parse_lsps2_service(extra: &str) -> Result<LSPS2ServiceConfig, String> {
+		parse_lsps2_service_from(lsps2_service_toml(), extra)
+	}
+
+	/// [`parse_lsps2_service`] with `base` in place of [`lsps2_service_toml`].
+	fn parse_lsps2_service_from(base: &str, extra: &str) -> Result<LSPS2ServiceConfig, String> {
+		let toml = format!("{}{}", base, extra);
+		let section = toml::from_str::<LSPS2ServiceTomlConfig>(&toml).map_err(|e| e.to_string())?;
+		LSPS2ServiceConfig::try_from(section).map_err(|e| e.to_string())
 	}
 
 	#[test]
-	fn test_lsps2_service_splice_min_depths() {
-		let parse = |extra: &str| {
-			let toml = format!("{}{}", lsps2_service_toml(), extra);
-			toml::from_str::<LSPS2ServiceTomlConfig>(&toml).map(LSPS2ServiceConfig::from)
-		};
+	fn test_lsps2_service_existing_client_buys() {
+		let buys = |line: &str| parse_lsps2_service(line).map(|c| c.existing_client_buys);
+		assert_eq!(buys(""), Ok(LSPS2ExistingClientBuys::SpliceOrOpen));
+		assert_eq!(
+			buys("existing_client_buys = \"splice_or_open\"\n"),
+			Ok(LSPS2ExistingClientBuys::SpliceOrOpen)
+		);
+		assert_eq!(
+			buys("existing_client_buys = \"splice_or_fail\"\n"),
+			Ok(LSPS2ExistingClientBuys::SpliceOrFail)
+		);
+		assert_eq!(buys("existing_client_buys = \"open\"\n"), Ok(LSPS2ExistingClientBuys::Open));
+		assert!(buys("existing_client_buys = \"SpliceOrFail\"\n")
+			.unwrap_err()
+			.contains("unknown variant `SpliceOrFail`"));
+	}
+
+	#[test]
+	fn test_lsps2_service_rejects_splice_or_fail_with_client_trusts_lsp() {
+		let trusting =
+			lsps2_service_toml().replace("client_trusts_lsp = false", "client_trusts_lsp = true");
+		let section = toml::from_str::<LSPS2ServiceTomlConfig>(&format!(
+			"{}existing_client_buys = \"splice_or_fail\"\n",
+			trusting
+		))
+		.unwrap();
+		let err = LSPS2ServiceConfig::try_from(section).unwrap_err();
+		assert_eq!(err.kind(), io::ErrorKind::InvalidInput);
+		assert!(
+			err.to_string().contains("would fail every buy from a client that has a channel"),
+			"{err}"
+		);
+		for buys in ["splice_or_open", "open"] {
+			let line = format!("existing_client_buys = \"{buys}\"\n");
+			assert!(parse_lsps2_service_from(&trusting, &line).is_ok(), "{buys}");
+		}
+	}
+
+	#[test]
+	fn test_lsps2_service_rejects_removed_keys_naming_their_replacement() {
+		let err = parse_lsps2_service("splice_fallback = \"fail_payment\"\n").unwrap_err();
+		assert!(err.contains("`splice_fallback` was replaced by `existing_client_buys`"), "{err}");
+		assert!(err.contains("\"fail_payment\" is now \"splice_or_fail\""), "{err}");
+
+		let err = parse_lsps2_service("outbound_splice_min_depth = 0\n").unwrap_err();
+		assert!(err.contains("`outbound_splice_min_depth` was removed"), "{err}");
+		assert!(err.contains("`existing_client_buys = \"open\"`"), "{err}");
+	}
+
+	#[test]
+	fn test_lsps2_service_splice_min_depth() {
 		let defaults = ChannelConfig::default();
-		let omitted = parse("").unwrap();
-		assert_eq!(omitted.inbound_splice_min_depth, defaults.inbound_splice_min_depth);
-		assert_eq!(omitted.outbound_splice_min_depth, defaults.outbound_splice_min_depth);
-
-		let configured =
-			parse("inbound_splice_min_depth = 3\noutbound_splice_min_depth = 0\n").unwrap();
-		assert_eq!(configured.inbound_splice_min_depth, 3);
-		assert_eq!(configured.outbound_splice_min_depth, 0);
-
-		assert!(parse("outbound_splice_min_depth = -1\n").is_err());
+		assert_eq!(
+			parse_lsps2_service("").unwrap().inbound_splice_min_depth,
+			defaults.inbound_splice_min_depth
+		);
+		assert_eq!(
+			parse_lsps2_service("inbound_splice_min_depth = 3\n").unwrap().inbound_splice_min_depth,
+			3
+		);
+		assert!(parse_lsps2_service("inbound_splice_min_depth = -1\n").is_err());
 	}
 
 	#[test]
 	fn test_lsps2_service_contribute_only_to_own_splices() {
-		let parse = |extra: &str| {
-			let toml = format!("{}{}", lsps2_service_toml(), extra);
-			toml::from_str::<LSPS2ServiceTomlConfig>(&toml).map(LSPS2ServiceConfig::from)
-		};
-		assert!(parse("").unwrap().contribute_only_to_own_splices);
-		assert!(
-			parse("contribute_only_to_own_splices = true\n")
-				.unwrap()
-				.contribute_only_to_own_splices
-		);
-		assert!(
-			!parse("contribute_only_to_own_splices = false\n")
-				.unwrap()
-				.contribute_only_to_own_splices
-		);
-		assert!(parse("contribute_only_to_own_splices = 1\n").is_err());
+		let only_own =
+			|line: &str| parse_lsps2_service(line).map(|c| c.contribute_only_to_own_splices);
+		assert_eq!(only_own(""), Ok(true));
+		assert_eq!(only_own("contribute_only_to_own_splices = true\n"), Ok(true));
+		assert_eq!(only_own("contribute_only_to_own_splices = false\n"), Ok(false));
+		assert!(only_own("contribute_only_to_own_splices = 1\n").is_err());
 	}
 
 	fn lsps2_service_toml() -> &'static str {
@@ -2856,6 +2934,31 @@ mod tests {
 		assert!(config.lsps2_service_config.is_none());
 	}
 
+	#[test]
+	fn test_config_rejects_removed_lsps2_service_keys_with_or_without_the_feature() {
+		let storage_path = std::env::temp_dir();
+		for (key, line, replacement) in [
+			("splice_fallback", "splice_fallback = \"open_channel\"", "`existing_client_buys`"),
+			("outbound_splice_min_depth", "outbound_splice_min_depth = 6", "\"open\""),
+		] {
+			let config_file_name = format!("test_config_rejects_removed_lsps2_service_{key}.toml");
+			let mut args_config = empty_args_config();
+			args_config.config_file =
+				Some(storage_path.join(&config_file_name).to_string_lossy().to_string());
+			let toml_config = format!(
+				"[node]\nnetwork = \"regtest\"\n\n[bitcoind]\nrpc_address = \"127.0.0.1:8332\"\n\
+				rpc_user = \"user\"\nrpc_password = \"password\"\n\n[liquidity.lsps2_service]\n{}{}\n",
+				lsps2_service_toml(),
+				line
+			);
+			fs::write(storage_path.join(&config_file_name), toml_config).unwrap();
+			let err = load_config(&args_config).unwrap_err();
+			assert_eq!(err.kind(), io::ErrorKind::InvalidData, "{key}: {err}");
+			assert!(err.to_string().contains(&format!("`{key}`")), "{key}: {err}");
+			assert!(err.to_string().contains(replacement), "{key}: {err}");
+		}
+	}
+
 	fn remove_config_line(config: &str, key: &str) -> String {
 		config
 			.lines()
@@ -3043,8 +3146,7 @@ mod tests {
 				client_trusts_lsp: true,
 				disable_client_reserve: false,
 				inbound_splice_min_depth: 3,
-				outbound_splice_min_depth: 0,
-				splice_fallback: LSPS2SpliceFallback::FailPayment,
+				existing_client_buys: LSPS2ExistingClientBuys::Open,
 				contribute_only_to_own_splices: false,
 			}),
 			log_level: LevelFilter::Info,
@@ -3085,15 +3187,13 @@ mod tests {
 		#[cfg(feature = "experimental-lsps2-support")]
 		assert_eq!(
 			config.lsps2_service_config.map(|c| (
-				c.splice_fallback,
+				c.existing_client_buys,
 				c.inbound_splice_min_depth,
-				c.outbound_splice_min_depth,
 				c.contribute_only_to_own_splices,
 			)),
 			expected.lsps2_service_config.map(|c| (
-				c.splice_fallback,
+				c.existing_client_buys,
 				c.inbound_splice_min_depth,
-				c.outbound_splice_min_depth,
 				c.contribute_only_to_own_splices,
 			))
 		);
