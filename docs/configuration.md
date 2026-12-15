@@ -282,15 +282,16 @@ Set to `false`, a buy is made an RBF of the client's splice where LDK allows one
 locks its splices at zero confirmations refuses it, which fails the buy's payment, and the RBF
 locks at one confirmation at least.
 
-`existing_client_buys` sets what happens to a buy from a client that already has a channel.
-`"splice_or_open"`, the default, splices it, or opens a new channel beside the client's when it
-can't be spliced: the client lacks splicing, `client_trusts_lsp` is on, no channel locks the LSP's
-splices at 0 confirmations, or no channel can carry the payment. `"splice_or_fail"` fails the
-payment back instead of opening one, so the client keeps one channel. A retry fails the same way
-unless the reason has changed, e.g., the client reconnected with splicing. With `client_trusts_lsp`
-on no buy can be spliced, so the server refuses to start with `"splice_or_fail"`, which would fail
-every such buy. `"open"` opens a new channel beside the client's without trying to splice. A client
-with no channel, or only ones shutting down, always gets one opened.
+`existing_client_buys` sets what happens to a buy from a client that already has a channel. It has
+no default, and the server refuses to start without it. `"splice_or_open"` splices it, or opens a
+new channel beside the client's when it can't be spliced: the client lacks splicing,
+`client_trusts_lsp` is on, no channel locks the LSP's splices at 0 confirmations, or no channel can
+carry the payment. `"splice_or_fail"` fails the payment back instead of opening one, so the client
+keeps one channel. A retry fails the same way unless the reason has changed, e.g., the client
+reconnected with splicing. With `client_trusts_lsp` on no buy can be spliced, so the server refuses
+to start with `"splice_or_fail"`, which would fail every such buy. `"open"` opens a new channel
+beside the client's without trying to splice. A client with no channel, or only ones shutting down,
+always gets one opened.
 
 The keys `splice_fallback` and `outbound_splice_min_depth` are gone, and the server refuses to
 start with either. `outbound_splice_min_depth` defaulted to `6`, and any depth above 0 stopped
@@ -302,13 +303,13 @@ splicing buys, so a config that left it out or set it above 0 never spliced. To 
   `"splice_or_fail"` splices the buy where it can and `"open"` opens a channel.
 
 A config that set `outbound_splice_min_depth = 0` spliced buys: drop the key, and
-`splice_fallback = "open_channel"` becomes `existing_client_buys = "splice_or_open"` (the
-default) and `"fail_payment"` becomes `"splice_or_fail"`. With `client_trusts_lsp` on,
-`"fail_payment"` failed every buy from a client with a channel; choose `"splice_or_open"` or
-`"open"`.
+`splice_fallback = "open_channel"`, or no `splice_fallback`, becomes
+`existing_client_buys = "splice_or_open"` and `"fail_payment"` becomes `"splice_or_fail"`. With
+`client_trusts_lsp` on, `"fail_payment"` failed every buy from a client with a channel; choose
+`"splice_or_open"` or `"open"`.
 
-With `client_trusts_lsp` off, a config with neither key now splices buys at 0 confirmations, where
-it used to open or fail.
+An old config with neither key no longer loads: `existing_client_buys` has no default, so the
+server refuses it rather than start splicing buys it used to open a channel for.
 
 ### `[metrics]`
 

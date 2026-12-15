@@ -1116,8 +1116,7 @@ struct LSPS2ServiceTomlConfig {
 	inbound_splice_min_depth: Option<u32>,
 	contribute_only_to_own_splices: Option<bool>,
 	require_token: Option<String>,
-	#[serde(default)]
-	existing_client_buys: ExistingClientBuysToml,
+	existing_client_buys: Option<ExistingClientBuysToml>,
 	#[expect(dead_code, reason = "deserializing the key always fails, so it is never set")]
 	#[serde(default, skip_serializing)]
 	outbound_splice_min_depth: Option<Removed<OutboundSpliceMinDepth>>,
@@ -1126,12 +1125,11 @@ struct LSPS2ServiceTomlConfig {
 	splice_fallback: Option<Removed<SpliceFallback>>,
 }
 
-#[derive(Clone, Copy, Debug, Default, Deserialize, PartialEq, Eq, Serialize)]
+#[derive(Clone, Copy, Debug, Deserialize, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "snake_case")]
 enum ExistingClientBuysToml {
 	Open,
 	SpliceOrFail,
-	#[default]
 	SpliceOrOpen,
 }
 
@@ -1200,7 +1198,20 @@ impl TryFrom<LSPS2ServiceTomlConfig> for LSPS2ServiceConfig {
 			splice_fallback: _,
 		} = val;
 
-		let existing_client_buys = LSPS2ExistingClientBuys::from(existing_client_buys);
+		let existing_client_buys =
+			existing_client_buys.map(LSPS2ExistingClientBuys::from).ok_or_else(|| {
+				io::Error::new(
+					io::ErrorKind::InvalidInput,
+					"`liquidity.lsps2_service` must set `existing_client_buys`, what to do with a \
+					buy from a client that already has a channel: \"splice_or_open\" splices it \
+					into the channel or opens a new one when it can't, \"splice_or_fail\" splices \
+					it or fails the payment, and \"open\" opens a new channel without trying to \
+					splice. A config that left out `outbound_splice_min_depth` or set it above 0 \
+					never spliced: \"open\" keeps that. One that set it to 0 maps \
+					`splice_fallback = \"open_channel\"`, or no `splice_fallback`, to \
+					\"splice_or_open\" and \"fail_payment\" to \"splice_or_fail\".",
+				)
+			})?;
 		if client_trusts_lsp && existing_client_buys == LSPS2ExistingClientBuys::SpliceOrFail {
 			return Err(io::Error::new(
 				io::ErrorKind::InvalidInput,
@@ -1805,6 +1816,7 @@ mod tests {
 			max_payment_size_msat = 25000000000
 			client_trusts_lsp = true
 			disable_client_reserve = false
+			existing_client_buys = "open"
 			"#
 		}
 		#[cfg(not(feature = "experimental-lsps2-support"))]
@@ -1983,6 +1995,7 @@ mod tests {
 			max_payment_size_msat = 25000000000       # 0.25 BTC
 			client_trusts_lsp = true
 			disable_client_reserve = false
+			existing_client_buys = "open"
 			"#;
 
 		fs::write(storage_path.join(config_file_name), toml_config).unwrap();
@@ -2040,6 +2053,7 @@ mod tests {
 			max_payment_size_msat = 25000000000       # 0.25 BTC
 			client_trusts_lsp = true
 			disable_client_reserve = false
+			existing_client_buys = "open"
 			"#;
 
 		fs::write(storage_path.join(config_file_name), toml_config).unwrap();
@@ -2113,6 +2127,7 @@ mod tests {
 			max_payment_size_msat = 25000000000       # 0.25 BTC
 			client_trusts_lsp = true
 			disable_client_reserve = false
+			existing_client_buys = "open"
 			"#;
 
 		fs::write(storage_path.join(config_file_name), toml_config).unwrap();
@@ -2120,10 +2135,11 @@ mod tests {
 		assert_eq!(error.to_string(), "Must set a single chain source, multiple were configured");
 	}
 
-	/// Parses `extra` appended to [`lsps2_service_toml`] as the LSPS2 service section, as config
-	/// loading does.
+	/// Parses `extra` appended to [`lsps2_service_toml`] and `existing_client_buys =
+	/// "splice_or_open"` as the LSPS2 service section, as config loading does.
 	fn parse_lsps2_service(extra: &str) -> Result<LSPS2ServiceConfig, String> {
-		parse_lsps2_service_from(lsps2_service_toml(), extra)
+		let base = format!("{}existing_client_buys = \"splice_or_open\"\n", lsps2_service_toml());
+		parse_lsps2_service_from(&base, extra)
 	}
 
 	/// [`parse_lsps2_service`] with `base` in place of [`lsps2_service_toml`].
@@ -2135,8 +2151,9 @@ mod tests {
 
 	#[test]
 	fn test_lsps2_service_existing_client_buys() {
-		let buys = |line: &str| parse_lsps2_service(line).map(|c| c.existing_client_buys);
-		assert_eq!(buys(""), Ok(LSPS2ExistingClientBuys::SpliceOrOpen));
+		let buys = |line: &str| {
+			parse_lsps2_service_from(lsps2_service_toml(), line).map(|c| c.existing_client_buys)
+		};
 		assert_eq!(
 			buys("existing_client_buys = \"splice_or_open\"\n"),
 			Ok(LSPS2ExistingClientBuys::SpliceOrOpen)
@@ -2149,6 +2166,24 @@ mod tests {
 		assert!(buys("existing_client_buys = \"SpliceOrFail\"\n")
 			.unwrap_err()
 			.contains("unknown variant `SpliceOrFail`"));
+	}
+
+	#[test]
+	fn test_lsps2_service_requires_existing_client_buys_naming_its_values() {
+		let err = parse_lsps2_service_from(lsps2_service_toml(), "").unwrap_err();
+		assert!(err.contains("must set `existing_client_buys`"), "{err}");
+		for value in ["\"splice_or_open\"", "\"splice_or_fail\"", "\"open\""] {
+			assert!(err.contains(value), "{value}: {err}");
+		}
+		assert!(
+			err.contains("left out `outbound_splice_min_depth` or set it above 0 never spliced: \"open\" keeps that"),
+			"{err}"
+		);
+		assert!(
+			err.contains("maps `splice_fallback = \"open_channel\"`, or no `splice_fallback`, to \"splice_or_open\""),
+			"{err}"
+		);
+		assert!(err.contains("\"fail_payment\" to \"splice_or_fail\""), "{err}");
 	}
 
 	#[test]
@@ -2575,6 +2610,7 @@ mod tests {
 			max_payment_size_msat = 25000000000       # 0.25 BTC
 			client_trusts_lsp = true
 			disable_client_reserve = false
+			existing_client_buys = "open"
 			"#;
 
 		fs::write(storage_path.join(config_file_name), toml_config).unwrap();
@@ -2932,6 +2968,26 @@ mod tests {
 		fs::write(storage_path.join(config_file_name), toml_config).unwrap();
 		let config = load_config(&args_config).unwrap();
 		assert!(config.lsps2_service_config.is_none());
+	}
+
+	#[test]
+	#[cfg(feature = "experimental-lsps2-support")]
+	fn test_config_rejects_lsps2_service_without_existing_client_buys() {
+		let storage_path = std::env::temp_dir();
+		let config_file_name =
+			"test_config_rejects_lsps2_service_without_existing_client_buys.toml";
+		let mut args_config = empty_args_config();
+		args_config.config_file =
+			Some(storage_path.join(config_file_name).to_string_lossy().to_string());
+		let toml_config = format!(
+			"[node]\nnetwork = \"regtest\"\n\n[bitcoind]\nrpc_address = \"127.0.0.1:8332\"\n\
+			rpc_user = \"user\"\nrpc_password = \"password\"\n\n[liquidity.lsps2_service]\n{}\n",
+			lsps2_service_toml(),
+		);
+		fs::write(storage_path.join(config_file_name), toml_config).unwrap();
+		let err = load_config(&args_config).unwrap_err();
+		assert_eq!(err.kind(), io::ErrorKind::InvalidInput, "{err}");
+		assert!(err.to_string().contains("must set `existing_client_buys`"), "{err}");
 	}
 
 	#[test]
@@ -3294,6 +3350,7 @@ mod tests {
 			max_payment_size_msat = 25000000000       # 0.25 BTC
 			client_trusts_lsp = true
 			disable_client_reserve = false
+			existing_client_buys = "open"
 			"#;
 
 		fs::write(storage_path.join(config_file_name), toml_config).unwrap();
@@ -3336,6 +3393,7 @@ mod tests {
 			max_payment_size_msat = 25000000000       # 0.25 BTC
 			client_trusts_lsp = true
 			disable_client_reserve = false
+			existing_client_buys = "open"
 			"#;
 
 		fs::write(storage_path.join(config_file_name), toml_config).unwrap();
@@ -3374,6 +3432,7 @@ mod tests {
 				max_payment_size_msat = 25000000000
 				client_trusts_lsp = true
 				disable_client_reserve = false
+				existing_client_buys = "open"
 				"#;
 
 		let mut args_config = empty_args_config();

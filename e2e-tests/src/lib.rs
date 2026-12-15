@@ -363,6 +363,7 @@ min_payment_size_msat = 0
 max_payment_size_msat = 1000000000
 client_trusts_lsp = true
 disable_client_reserve = false
+existing_client_buys = "open"
 
 [metrics]
 enabled = true
