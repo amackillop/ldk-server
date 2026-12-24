@@ -13,7 +13,7 @@ keywords = ["bitcoin", "lightning", "ldk", "server"]
 categories = ["cryptography::cryptocurrencies"]
 
 [dependencies]
-ldk-node = { git = "https://github.com/amackillop/ldk-node", rev = "8902f239a85e0d76fd16dc2541c4e7e07d638da2", default-features = false, features = ["aws-lc-rs", "chain-esplora", "chain-bitcoind", "storage-sqlite-bundled", "storage-filesystem", "storage-vss", "storage-postgres", "unified-payments"] }
+ldk-node = { git = "https://github.com/amackillop/ldk-node", rev = "af4574f99d148141dc58b50f6a6a7442e0f692d7", default-features = false, features = ["aws-lc-rs", "chain-esplora", "chain-bitcoind", "storage-sqlite-bundled", "storage-filesystem", "storage-vss", "storage-postgres", "unified-payments"] }
 serde = { version = "1.0.203", default-features = false, features = ["derive"] }
 hyper = { version = "1", default-features = false, features = ["server", "http2"] }
 http-body-util = { version = "0.1", default-features = false }

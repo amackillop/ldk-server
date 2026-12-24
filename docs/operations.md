@@ -53,7 +53,9 @@ the following config to `/etc/logrotate.d/ldk-server` (adjust the log path to ma
 | File                                   | Priority     | Description                                                                |
 | -------------------------------------- | ------------ | -------------------------------------------------------------------------- |
 | `<storage_dir>/keys_mnemonic`          | **Critical** | BIP39 mnemonic. Required to recover on-chain funds. Default for new installs. |
-| `<network_dir>/ldk_node_data.sqlite` or configured PostgreSQL database   | **Critical** | Channel state, on-chain wallet data, payment and forwarding history. Required to recover channel funds. |
+| `<network_dir>/ldk_node_data.sqlite` (and `-wal` if present) or configured PostgreSQL database | **Critical** | Channel state, on-chain wallet data, payment and forwarding history. Required to recover channel funds. |
+
+SQLite runs in `WAL` mode (`synchronous=FULL`). Stop LDK Server cleanly before copying `ldk_node_data.sqlite` so SQLite checkpoints the WAL, or back up `ldk_node_data.sqlite` and `ldk_node_data.sqlite-wal` together as a consistent snapshot (or use SQLite's online backup API). Restoring `ldk_node_data.sqlite` without its `-wal` drops uncheckpointed commits.
 
 ### What is Reconstructable
 
