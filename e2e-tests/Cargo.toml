@@ -21,7 +21,7 @@ ldk-server-client = { path = "../ldk-server-client" }
 ldk-server-grpc = { path = "../ldk-server-grpc", features = ["serde"] }
 serde_json = "1.0"
 hex-conservative = { version = "0.2", features = ["std"] }
-ldk-node = { git = "https://github.com/amackillop/ldk-node", rev = "af4574f99d148141dc58b50f6a6a7442e0f692d7" }
+ldk-node = { git = "https://github.com/amackillop/ldk-node", rev = "04b9ad35a2a2b31415f1352869778a8efcc4bcfd" }
 
 # bitcoin-payment-instructions, which LDK Node builds with unified-payments, depends on upstream
 # rust-lightning: point it at the rust-lightning fork LDK Node pins, at the same rev as LDK Node's
